@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presensi-qr-enterprise-v9-7-1';
+const CACHE_NAME = 'presensi-qr-enterprise-v9-7-2';
 
 const CORE_ASSETS = [
   './',
@@ -26,9 +26,7 @@ self.addEventListener('install', (event) => {
             try {
               const res = await fetch(asset, { mode: 'no-cors' });
               if (res) await cache.put(asset, res);
-            } catch (__) {
-              // Lewati aset gagal agar instalasi SW tetap berhasil
-            }
+            } catch (__) {}
           }
         })
       );
