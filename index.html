@@ -3638,9 +3638,9 @@
       }
 
       container.innerHTML = items.map((item, idx) => {
-        const safeIdArg = item.id.replace(/\/g, '\\').replace(/'/g, "\'");
-        const safeNamaArg = item.nama.replace(/\/g, '\\').replace(/'/g, "\'");
-        const safeMetaArg = `${item.idLabel}: ${item.id} • ${item.subValue}`.replace(/\/g, '\\').replace(/'/g, "\'");
+        const safeIdArg = item.id.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeNamaArg = item.nama.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        const safeMetaArg = `${item.idLabel}: ${item.id} • ${item.subValue}`.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
 
         if (isBelakang) {
           return `
