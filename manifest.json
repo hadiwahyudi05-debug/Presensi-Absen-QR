@@ -1,6 +1,6 @@
 {
   "id": "./index.html",
-  "name": "Presensi QR Enterprise v9.7.0",
+  "name": "Presensi QR Enterprise v9.7.1",
   "short_name": "Presensi QR",
   "description": "Sistem Presensi QR Kriptografi, Photo ID Card & Offline Kiosk Sekolah",
   "start_url": "./index.html",
@@ -26,5 +26,6 @@
       "type": "image/svg+xml",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "version": "9.7.1"
 }
