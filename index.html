@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>">
-  <title>Presensi QR Enterprise v9.7.0 - Seamless Sync, Photo ID Cards & Offline Kiosk</title>
+  <title>Presensi QR Enterprise v9.7.1 - Seamless Sync, Photo ID Cards & Offline Kiosk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
           onload="if(typeof renderAppIcons==='function')renderAppIcons()"
@@ -43,14 +43,21 @@
         -webkit-print-color-adjust: exact !important;
         print-color-adjust: exact !important;
       }
+      body > :not(#mainApp) {
+        display: none !important;
+      }
+      #mainApp > :not(main),
+      #mainApp main > :not(#tab_kartu),
+      #tab_kartu > :not(#printAreaKartu) {
+        display: none !important;
+      }
       #printAreaKartu {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
+        position: static !important;
+        width: 100% !important;
         background: white !important;
         border: none !important;
         padding: 0 !important;
+        margin: 0 !important;
         box-shadow: none !important;
       }
       #printKartuGrid {
@@ -1352,6 +1359,31 @@
     const CAMERA_PREF_KEY = 'PRESENSI_QR_PREFERRED_CAMERA_V8';
     const DEFAULT_LOGO_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>";
     const DEFAULT_SISWA_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120'><rect width='100%' height='100%' fill='%234f46e5'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='18' font-weight='bold'>FOTO</text></svg>";
+    const DEFAULT_GURU_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120'><rect width='100%' height='100%' fill='%230f766e'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='16' font-weight='bold'>GURU</text></svg>";
+
+    function escapeAttr(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function formatLocalIsoDate(dateObj = new Date()) {
+      const d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
+      if (isNaN(d.getTime())) return '';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getTodayIsoDate() {
+      return formatLocalIsoDate(new Date());
+    }
+
+    function getCurrentYearMonth() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    }
 
     const OFFLINE_SVG_FALLBACKS = {
       'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
@@ -1743,7 +1775,7 @@
     ];
 
     let guruData = [
-      { nip: '198501012010011001', nama: 'Drs. Hendra Wijaya', mapel: 'Matematika', foto: DEFAULT_SISWA_AVATAR, updatedAt: 1700000000000 }
+      { nip: '198501012010011001', nama: 'Drs. Hendra Wijaya', mapel: 'Matematika', foto: DEFAULT_GURU_AVATAR, updatedAt: 1700000000000 }
     ];
 
     let logPresensi = [];
@@ -1795,6 +1827,7 @@
     let alertAutoCloseTimer = null;
     let isCameraTransitioning = false;
     let isFlushingQueue = false;
+    let isProcessingPresensi = false;
     let audioCtxInstance = null;
 
     // --- DUAL-TOKEN HELPER FUNCTIONS ---
@@ -2890,6 +2923,9 @@
     }
 
     async function processPresensi(rawCode, isManual = false, susulanOpts = null, scanSource = null) {
+      if (isProcessingPresensi && !susulanOpts) return;
+      isProcessingPresensi = true;
+      try {
       const effectiveSource = scanSource || (isManual ? 'manual' : 'camera');
       const antiCfg = getAntiTitipConfig();
       const effectiveRole = getEffectiveRole();
@@ -3116,6 +3152,11 @@
         2500
       );
       speakFemaleVoice(`Presensi berhasil. ${person.nama}.`);
+    }
+
+      } finally {
+        isProcessingPresensi = false;
+      }
     }
 
     function handleManualScan(e) {
@@ -3750,7 +3791,7 @@
     // --- CRUD GURU (DENGAN FOTO) ---
     function normalizeGuruRecord(g) {
       const rawFoto = String(g.foto || '');
-      const validFoto = (rawFoto.startsWith('data:') || rawFoto.startsWith('https://')) ? rawFoto : DEFAULT_SISWA_AVATAR;
+      const validFoto = (rawFoto.startsWith('data:') || rawFoto.startsWith('https://')) ? rawFoto : DEFAULT_GURU_AVATAR;
       return {
         nip: String(g.nip || ''),
         nama: String(g.nama || ''),
@@ -3926,10 +3967,10 @@
     function exportLogCSV() {
       let csv = "Tanggal,Waktu,ID,Nama,Status,Validasi_GPS_Keterangan\n";
       getScopedLogs().forEach(l => {
-        const tgl = l.tanggal || new Date(Number(l.timestamp)).toISOString().slice(0, 10);
+        const tgl = getLogIsoDate(l) || getTodayIsoDate();
         csv += `"${tgl}","${l.waktu}","${l.id}","${l.nama}","${l.status}","${l.gps}"\n`;
       });
-      downloadCSVFile(csv, `Log_Presensi_${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadCSVFile(csv, `Log_Presensi_${getTodayIsoDate()}.csv`);
     }
 
     // --- KARTU PRINT A4 (FOTO SISWA & GURU + QR) ---
@@ -3997,6 +4038,19 @@
     }
 
     function renderKartuPrint() {
+      const gridEl = document.getElementById('printKartuGrid');
+      if (gridEl && !gridEl.dataset.kartuDelegationBound) {
+        gridEl.dataset.kartuDelegationBound = 'true';
+        gridEl.addEventListener('click', (ev) => {
+          const trigger = ev.target.closest('[data-qr-trigger="true"]');
+          if (!trigger) return;
+          openModalPreviewCardQr(
+            trigger.getAttribute('data-qr-id') || '',
+            trigger.getAttribute('data-qr-nama') || '',
+            trigger.getAttribute('data-qr-meta') || ''
+          );
+        });
+      }
       const container = document.getElementById('printKartuGrid');
       if (!container) return;
       const kategori = document.getElementById('filterKategoriKartu')?.value || 'siswa';
@@ -4096,7 +4150,7 @@
               <div class="flex flex-col items-center text-center my-auto space-y-2 py-1">
                 <div class="flex items-center justify-center gap-2.5">
                   <img src="${item.foto}" alt="Foto" class="w-16 h-[5.5rem] object-cover rounded-xl border-2 ${isLight ? 'border-slate-200' : 'border-white/80'} shadow-sm bg-slate-100">
-                  <button type="button" onclick="openModalPreviewCardQr('${safeIdArg}', '${safeNamaArg}', '${safeMetaArg}')" title="Klik untuk perbesar & uji scan QR" class="w-24 h-24 bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" id="cardQrPortrait_${idx}"></button>
+                  <button type="button" data-qr-trigger="true" data-qr-id="${escapeAttr(item.id)}" data-qr-nama="${escapeAttr(item.nama)}" data-qr-meta="${escapeAttr(item.idLabel + \': \' + item.id + \' • \' + item.subValue)}" title="Klik untuk perbesar & uji scan QR" class="w-24 h-24 bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" id="cardQrPortrait_${idx}"></button>
                 </div>
                 <div class="w-full px-1 space-y-0.5">
                   <p class="font-extrabold text-xs ${nameColor} truncate">${item.nama}</p>
@@ -4128,7 +4182,7 @@
                 <p class="${idColor} font-mono text-[10px] truncate">${item.idLabel}: ${item.id}</p>
                 <p class="${subTextColor} text-[10px] truncate">${item.subLabel}: <span class="font-bold ${badgeBg} px-1.5 py-0.5 rounded">${item.subValue}</span></p>
               </div>
-              <button type="button" onclick="openModalPreviewCardQr('${safeIdArg}', '${safeNamaArg}', '${safeMetaArg}')" title="Klik untuk perbesar & uji scan QR" class="bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center flex-shrink-0 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" style="width: 5.5rem; height: 5.5rem;" id="cardQrLandscape_${idx}"></button>
+              <button type="button" data-qr-trigger="true" data-qr-id="${escapeAttr(item.id)}" data-qr-nama="${escapeAttr(item.nama)}" data-qr-meta="${escapeAttr(item.idLabel + \': \' + item.id + \' • \' + item.subValue)}" title="Klik untuk perbesar & uji scan QR" class="bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center flex-shrink-0 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" style="width: 5.5rem; height: 5.5rem;" id="cardQrLandscape_${idx}"></button>
             </div>
             <div class="flex justify-between items-center text-[8px] ${footerColor} border-t ${borderSub} pt-1 font-mono">
               <span>HMAC-SIGNED QR</span>
@@ -4267,10 +4321,8 @@
       if (l.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(l.tanggal)) return l.tanggal;
       if (l.waktu && /^\d{4}-\d{2}-\d{2}/.test(l.waktu)) return l.waktu.slice(0, 10);
       if (l.timestamp) {
-        const d = new Date(Number(l.timestamp));
-        if (!isNaN(d.getTime())) {
-          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-        }
+        const isoFromTs = formatLocalIsoDate(Number(l.timestamp));
+        if (isoFromTs) return isoFromTs;
       }
       return '';
     }
@@ -4609,7 +4661,7 @@
         });
         csv += `"${s.nisn}","${s.nama}","${s.kelas || '-'}","${h}","${i}","${sk}","${a}"\n`;
       });
-      downloadCSVFile(csv, `Rekap_Presensi_${new Date().toISOString().slice(0, 10)}.csv`);
+      downloadCSVFile(csv, `Rekap_Presensi_${getTodayIsoDate()}.csv`);
     }
 
     // --- KALENDER & HAPUS AGENDA ---
@@ -5614,7 +5666,7 @@ function setupSheets_(ss) {
   if (!ss) return;
   ensureSheet_(ss, 'DataSiswa', ['NISN', 'Nama_Lengkap', 'Kelas', 'Foto_Base64', 'Updated_At']);
   ensureSheet_(ss, 'DataGuru', ['NIP', 'Nama_Lengkap', 'Jabatan_Mapel', 'Foto_Base64', 'Updated_At']);
-  ensureSheet_(ss, 'LogPresensi', ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Timestamp']);
+  ensureSheet_(ss, 'LogPresensi', ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Anomali', 'Timestamp']);
   ensureSheet_(ss, 'AgendaSekolah', ['Tanggal', 'Judul_Agenda', 'Kategori', 'Updated_At']);
   ensureSheet_(ss, 'DataUsers', ['Username', 'Nama_Pengguna', 'Role', 'Kelas_Binaan', 'Pass_Hash', 'Updated_At']);
   ensureSheet_(ss, 'PengaturanSekolah', ['Key', 'Value']);
