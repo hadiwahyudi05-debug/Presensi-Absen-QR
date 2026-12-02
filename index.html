@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#4f46e5">
-  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>">
-  <title>Presensi QR Enterprise v9.7.1 - Seamless Sync, Photo ID Cards & Offline Kiosk</title>
+  <title>Presensi QR Enterprise v9.7.0 - Seamless Sync, Photo ID Cards & Offline Kiosk</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
           onload="if(typeof renderAppIcons==='function')renderAppIcons()"
@@ -37,28 +37,35 @@
       margin: 8mm;
     }
     @media print {
-      body * { visibility: hidden; }
-      #printAreaKartu, #printAreaKartu * {
-        visibility: visible;
-        -webkit-print-color-adjust: exact !important;
-        print-color-adjust: exact !important;
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
       }
-      body > :not(#mainApp) {
+      body > *:not(#mainApp) {
         display: none !important;
       }
-      #mainApp > :not(main),
-      #mainApp main > :not(#tab_kartu),
-      #tab_kartu > :not(#printAreaKartu) {
+      #mainApp > *:not(main),
+      main > *:not(#tab_kartu),
+      .no-print {
         display: none !important;
       }
-      #printAreaKartu {
+      #mainApp, main, #tab_kartu, #printAreaKartu {
+        display: block !important;
         position: static !important;
         width: 100% !important;
-        background: white !important;
-        border: none !important;
-        padding: 0 !important;
+        max-width: 100% !important;
         margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
         box-shadow: none !important;
+        background: #ffffff !important;
+        overflow: visible !important;
+      }
+      #printAreaKartu, #printAreaKartu * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
       }
       #printKartuGrid {
         display: grid !important;
@@ -70,7 +77,6 @@
         page-break-inside: avoid !important;
         box-shadow: none !important;
       }
-      .no-print { display: none !important; }
     }
     #printKartuGrid canvas,
     #printKartuGrid img.qr-crisp-img,
@@ -1359,19 +1365,35 @@
     const CAMERA_PREF_KEY = 'PRESENSI_QR_PREFERRED_CAMERA_V8';
     const DEFAULT_LOGO_SVG = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>";
     const DEFAULT_SISWA_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120'><rect width='100%' height='100%' fill='%234f46e5'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='18' font-weight='bold'>FOTO</text></svg>";
-    const DEFAULT_GURU_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120'><rect width='100%' height='100%' fill='%230f766e'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='16' font-weight='bold'>GURU</text></svg>";
 
-    function escapeAttr(val) {
-      return String(val ?? '')
+    function closeAlertModal() {
+      if (alertAutoCloseTimer) {
+        clearTimeout(alertAutoCloseTimer);
+        alertAutoCloseTimer = null;
+      }
+      const m = document.getElementById('alertModal');
+      if (m) m.classList.add('hidden');
+    }
+    function closeModalSiswa() { document.getElementById('modalSiswa')?.classList.add('hidden'); }
+    function closeModalGuru() { document.getElementById('modalGuru')?.classList.add('hidden'); }
+    function closeModalAddUser() { document.getElementById('modalAddUser')?.classList.add('hidden'); }
+    function closeModalForgotPassword() { document.getElementById('modalForgotPassword')?.classList.add('hidden'); }
+
+    function escapeHtmlText(str) {
+      return String(str ?? '')
         .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;')
         .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttrVal(str) {
+      return escapeHtmlText(str);
     }
 
     function formatLocalIsoDate(dateObj = new Date()) {
-      const d = (dateObj instanceof Date) ? dateObj : new Date(dateObj);
+      const d = (dateObj instanceof Date) ? dateObj : new Date(Number(dateObj));
       if (isNaN(d.getTime())) return '';
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     }
@@ -1382,8 +1404,14 @@
 
     function getCurrentYearMonth() {
       const now = new Date();
-      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const defaultYM = getTodayIsoDate().slice(0, 7);
+      const picker = document.getElementById('rekapMonthPicker');
+      if (picker && !picker.value) picker.value = defaultYM;
+      return picker?.value || defaultYM;
     }
+
+    const DEFAULT_GURU_AVATAR = "data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='100' height='120'><rect width='100%' height='100%' fill='%230f766e'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='white' font-family='sans-serif' font-size='18' font-weight='bold'>GURU</text></svg>";
+    let isProcessingPresensi = false;
 
     const OFFLINE_SVG_FALLBACKS = {
       'alert-triangle': '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
@@ -1827,7 +1855,6 @@
     let alertAutoCloseTimer = null;
     let isCameraTransitioning = false;
     let isFlushingQueue = false;
-    let isProcessingPresensi = false;
     let audioCtxInstance = null;
 
     // --- DUAL-TOKEN HELPER FUNCTIONS ---
@@ -2051,7 +2078,7 @@
         return showAlert('Login Diperlukan', 'Silakan login sebagai Admin, Wali Kelas, atau Guru Piket untuk mencatat siswa Izin / Sakit / Alpha.');
       }
       const now = new Date();
-      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const todayIso = getTodayIsoDate();
       document.getElementById('inputTanggalAbsen').value = todayIso;
       document.getElementById('searchSiswaAbsenInput').value = '';
       document.getElementById('selectStatusAbsen').value = 'Izin';
@@ -2371,7 +2398,7 @@
         renderAllViews();
         if (navigator.onLine && appConfig.gsheetUrl && appConfig.gsheetUrl.startsWith('https://')) {
           if (offlineSyncQueue.length > 0) flushOfflineQueue(false);
-          silentPullFromCloud(getCurrentSelectedYM());
+          silentPullFromCloud(getCurrentYearMonth());
         }
       } else {
         failedLoginAttempts++;
@@ -2416,7 +2443,7 @@
 
       if (navigator.onLine && appConfig.gsheetUrl && appConfig.gsheetUrl.startsWith('https://')) {
         if (offlineSyncQueue.length > 0) flushOfflineQueue(false);
-        silentPullFromCloud(getCurrentSelectedYM());
+        silentPullFromCloud(getCurrentYearMonth());
       }
     }
 
@@ -2923,9 +2950,16 @@
     }
 
     async function processPresensi(rawCode, isManual = false, susulanOpts = null, scanSource = null) {
-      if (isProcessingPresensi && !susulanOpts) return;
+      if (isProcessingPresensi) return;
       isProcessingPresensi = true;
       try {
+        await _processPresensiCore(rawCode, isManual, susulanOpts, scanSource);
+      } finally {
+        isProcessingPresensi = false;
+      }
+    }
+
+    async function _processPresensiCore(rawCode, isManual = false, susulanOpts = null, scanSource = null) {
       const effectiveSource = scanSource || (isManual ? 'manual' : 'camera');
       const antiCfg = getAntiTitipConfig();
       const effectiveRole = getEffectiveRole();
@@ -3152,11 +3186,6 @@
         2500
       );
       speakFemaleVoice(`Presensi berhasil. ${person.nama}.`);
-    }
-
-      } finally {
-        isProcessingPresensi = false;
-      }
     }
 
     function handleManualScan(e) {
@@ -3839,7 +3868,7 @@
         nip,
         nama,
         mapel,
-        foto: uploadedFotoGuruDataUrl || DEFAULT_SISWA_AVATAR,
+        foto: uploadedFotoGuruDataUrl || DEFAULT_GURU_AVATAR,
         updatedAt: Date.now()
       };
       if (guruData.some(g => g.nip === nip && g.nip !== oldNip)) {
@@ -3876,7 +3905,7 @@
       if (!tbody) return;
       tbody.innerHTML = guruData.map(g => `
         <tr class="hover:bg-slate-50">
-          <td class="p-3"><img src="${g.foto || DEFAULT_SISWA_AVATAR}" class="w-9 h-10 object-cover rounded-lg border border-slate-200"></td>
+          <td class="p-3"><img src="${g.foto || DEFAULT_GURU_AVATAR}" class="w-9 h-10 object-cover rounded-lg border border-slate-200"></td>
           <td class="p-3 font-mono font-bold text-indigo-600">${g.nip}</td>
           <td class="p-3 font-semibold text-slate-800">${g.nama}</td>
           <td class="p-3 text-slate-600">${g.mapel}</td>
@@ -3967,7 +3996,7 @@
     function exportLogCSV() {
       let csv = "Tanggal,Waktu,ID,Nama,Status,Validasi_GPS_Keterangan\n";
       getScopedLogs().forEach(l => {
-        const tgl = getLogIsoDate(l) || getTodayIsoDate();
+        const tgl = getLogIsoDate(l) || formatLocalIsoDate(Number(l.timestamp) || Date.now());
         csv += `"${tgl}","${l.waktu}","${l.id}","${l.nama}","${l.status}","${l.gps}"\n`;
       });
       downloadCSVFile(csv, `Log_Presensi_${getTodayIsoDate()}.csv`);
@@ -4038,19 +4067,6 @@
     }
 
     function renderKartuPrint() {
-      const gridEl = document.getElementById('printKartuGrid');
-      if (gridEl && !gridEl.dataset.kartuDelegationBound) {
-        gridEl.dataset.kartuDelegationBound = 'true';
-        gridEl.addEventListener('click', (ev) => {
-          const trigger = ev.target.closest('[data-qr-trigger="true"]');
-          if (!trigger) return;
-          openModalPreviewCardQr(
-            trigger.getAttribute('data-qr-id') || '',
-            trigger.getAttribute('data-qr-nama') || '',
-            trigger.getAttribute('data-qr-meta') || ''
-          );
-        });
-      }
       const container = document.getElementById('printKartuGrid');
       if (!container) return;
       const kategori = document.getElementById('filterKategoriKartu')?.value || 'siswa';
@@ -4067,7 +4083,7 @@
             nama: g.nama || '-',
             subLabel: 'Jabatan',
             subValue: g.mapel || 'Guru / Staf',
-            foto: g.foto || DEFAULT_SISWA_AVATAR,
+            foto: g.foto || DEFAULT_GURU_AVATAR,
             cardTitle: 'KARTU PRESENSI GURU & STAF'
           }))
         : siswaData
@@ -4150,7 +4166,7 @@
               <div class="flex flex-col items-center text-center my-auto space-y-2 py-1">
                 <div class="flex items-center justify-center gap-2.5">
                   <img src="${item.foto}" alt="Foto" class="w-16 h-[5.5rem] object-cover rounded-xl border-2 ${isLight ? 'border-slate-200' : 'border-white/80'} shadow-sm bg-slate-100">
-                  <button type="button" data-qr-trigger="true" data-qr-id="${escapeAttr(item.id)}" data-qr-nama="${escapeAttr(item.nama)}" data-qr-meta="${escapeAttr(item.idLabel + \': \' + item.id + \' • \' + item.subValue)}" title="Klik untuk perbesar & uji scan QR" class="w-24 h-24 bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" id="cardQrPortrait_${idx}"></button>
+                  <button type="button" onclick="openModalPreviewCardQr('${safeIdArg}', '${safeNamaArg}', '${safeMetaArg}')" title="Klik untuk perbesar & uji scan QR" class="w-24 h-24 bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" id="cardQrPortrait_${idx}"></button>
                 </div>
                 <div class="w-full px-1 space-y-0.5">
                   <p class="font-extrabold text-xs ${nameColor} truncate">${item.nama}</p>
@@ -4182,7 +4198,7 @@
                 <p class="${idColor} font-mono text-[10px] truncate">${item.idLabel}: ${item.id}</p>
                 <p class="${subTextColor} text-[10px] truncate">${item.subLabel}: <span class="font-bold ${badgeBg} px-1.5 py-0.5 rounded">${item.subValue}</span></p>
               </div>
-              <button type="button" data-qr-trigger="true" data-qr-id="${escapeAttr(item.id)}" data-qr-nama="${escapeAttr(item.nama)}" data-qr-meta="${escapeAttr(item.idLabel + \': \' + item.id + \' • \' + item.subValue)}" title="Klik untuk perbesar & uji scan QR" class="bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center flex-shrink-0 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" style="width: 5.5rem; height: 5.5rem;" id="cardQrLandscape_${idx}"></button>
+              <button type="button" onclick="openModalPreviewCardQr('${safeIdArg}', '${safeNamaArg}', '${safeMetaArg}')" title="Klik untuk perbesar & uji scan QR" class="bg-white rounded-xl p-2 border border-slate-300 flex items-center justify-center flex-shrink-0 shadow-sm cursor-pointer hover:ring-2 hover:ring-indigo-500 transition" style="width: 5.5rem; height: 5.5rem;" id="cardQrLandscape_${idx}"></button>
             </div>
             <div class="flex justify-between items-center text-[8px] ${footerColor} border-t ${borderSub} pt-1 font-mono">
               <span>HMAC-SIGNED QR</span>
@@ -4196,6 +4212,12 @@
         items.forEach((item, idx) => {
           const box = document.getElementById(isPortrait ? `cardQrPortrait_${idx}` : `cardQrLandscape_${idx}`);
           if (box) {
+            box.dataset.qrId = String(item.id || '');
+            box.dataset.qrNama = String(item.nama || '');
+            box.dataset.qrMeta = `${item.idLabel}: ${item.id} • ${item.subValue}`;
+            box.onclick = function () {
+              openModalPreviewCardQr(this.dataset.qrId || '', this.dataset.qrNama || '', this.dataset.qrMeta || '');
+            };
             box.innerHTML = '';
             new QRCode(box, {
               text: generateSignedQRPayload(item.id),
@@ -4268,7 +4290,7 @@
       const q = (document.getElementById('searchLogInput')?.value || '').toLowerCase();
 
       const now = new Date();
-      const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      const todayIso = getTodayIsoDate();
 
       let scoped = getScopedLogs().filter(l =>
         l.nama.toLowerCase().includes(q) || l.id.toLowerCase().includes(q)
@@ -4321,8 +4343,10 @@
       if (l.tanggal && /^\d{4}-\d{2}-\d{2}$/.test(l.tanggal)) return l.tanggal;
       if (l.waktu && /^\d{4}-\d{2}-\d{2}/.test(l.waktu)) return l.waktu.slice(0, 10);
       if (l.timestamp) {
-        const isoFromTs = formatLocalIsoDate(Number(l.timestamp));
-        if (isoFromTs) return isoFromTs;
+        const d = new Date(Number(l.timestamp));
+        if (!isNaN(d.getTime())) {
+          return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
       }
       return '';
     }
@@ -4341,16 +4365,16 @@
       return 'H';
     }
 
-    function getCurrentSelectedYM() {
+    function getCurrentYearMonth() {
       const now = new Date();
-      const defaultYM = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const defaultYM = getTodayIsoDate().slice(0, 7);
       const picker = document.getElementById('rekapMonthPicker');
       if (picker && !picker.value) picker.value = defaultYM;
       return picker?.value || defaultYM;
     }
 
     async function onRekapMonthChange() {
-      const ym = getCurrentSelectedYM();
+      const ym = getCurrentYearMonth();
       renderRekapTable();
       if (navigator.onLine && appConfig.gsheetUrl && appConfig.gsheetUrl.startsWith('https://') && !loadedMonthsCache.has(ym)) {
         await silentPullFromCloud(ym);
@@ -4360,7 +4384,7 @@
     function renderRekapTable() {
       const type = document.getElementById('rekapTypeFilter')?.value || 'bulanan';
       const now = new Date();
-      const monthVal = getCurrentSelectedYM();
+      const monthVal = getCurrentYearMonth();
 
       const filterKelas = document.getElementById('rekapKelasFilter')?.value || 'Semua';
       const searchVal = (document.getElementById('rekapSearchSiswa')?.value || '').toLowerCase();
@@ -4423,7 +4447,7 @@
           return `<tr class="border-b border-slate-100"><td class="p-2.5 font-mono text-indigo-600 font-bold">${s.nisn}</td><td class="p-2.5 font-semibold">${s.nama}</td><td class="p-2.5 text-center">${s.kelas || '-'}</td>${dayCols}<td class="p-2 text-center font-bold text-emerald-600">${hadirCount}</td><td class="p-2 text-center font-bold text-sky-600">${izinCount}</td><td class="p-2 text-center font-bold text-purple-600">${sakitCount}</td><td class="p-2 text-center font-bold text-rose-600">${alphaCount}</td></tr>`;
         }).join('');
       } else {
-        const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+        const todayIso = getTodayIsoDate();
         document.getElementById('rekapPeriodHeader').innerText = `REKAP HARIAN (${todayIso})`;
         thead.innerHTML = `<tr><th class="p-3">NISN</th><th class="p-3">Nama</th><th class="p-3 text-center">Kelas</th><th class="p-3 text-center">Status Hari Ini</th><th class="p-3 text-center">Tindakan Cepat</th></tr>`;
         tbody.innerHTML = filteredSiswa.map(s => {
@@ -4446,7 +4470,7 @@
       }
 
       const now = new Date();
-      const monthVal = getCurrentSelectedYM();
+      const monthVal = getCurrentYearMonth();
       const [yearStr, monthStr] = monthVal.split('-');
       const year = parseInt(yearStr) || now.getFullYear();
       const month = parseInt(monthStr) || (now.getMonth() + 1);
@@ -5107,7 +5131,7 @@
       if (initialPending > 0) {
         await flushOfflineQueue(false);
       }
-      await silentPullFromCloud(getCurrentSelectedYM());
+      await silentPullFromCloud(getCurrentYearMonth());
 
       const remaining = offlineSyncQueue.length;
       if (initialPending > 0 && remaining === 0) {
@@ -5371,7 +5395,7 @@
       const activeSecret = getActiveCloudToken('getData');
       if (!activeSecret) return false;
 
-      const ym = pullAllHistory ? '' : (targetMonthYM || getCurrentSelectedYM());
+      const ym = pullAllHistory ? '' : (targetMonthYM || getCurrentYearMonth());
       try {
         lastSilentPullTs = Date.now();
         updateCloudIndicator(pullAllHistory ? 'Memulihkan Semua Data...' : `Sync (${ym})...`, true);
@@ -5453,7 +5477,7 @@
       if (!activeSecret) {
         return showAlert('Token Kosong', 'Masukkan Admin Secret Token atau Scan Token terlebih dahulu.');
       }
-      const ym = pullAllHistory ? '' : getCurrentSelectedYM();
+      const ym = pullAllHistory ? '' : getCurrentYearMonth();
       try {
         updateCloudIndicator(pullAllHistory ? "Pulling All..." : `Pulling (${ym})...`, true);
         const sig = hmacSha256HexSafe("GET_DATA", activeSecret);
@@ -5764,7 +5788,8 @@ function doGet(e) {
     });
 
     var shLog = ss.getSheetByName('LogPresensi');
-    var logRows = shLog.getLastRow() > 1 ? shLog.getRange(2, 1, shLog.getLastRow() - 1, 7).getValues() : [];
+    var logCols = Math.max(7, shLog.getLastColumn());
+    var logRows = shLog.getLastRow() > 1 ? shLog.getRange(2, 1, shLog.getLastRow() - 1, logCols).getValues() : [];
     var logPresensi = [];
     for (var i = 0; i < logRows.length; i++) {
       var r = logRows[i];
@@ -5884,7 +5909,7 @@ function doPost(e) {
         var existingKeys = buildRecentLogKeys_(shLog);
         var singleKey = String(l.id) + '|' + String(l.waktu || '') + '|' + String(l.status || '');
         if (!existingKeys[singleKey]) {
-          shLog.appendRow([l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.timestamp || Date.now()]);
+          shLog.appendRow([l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.anomalyFlag || '', l.timestamp || Date.now()]);
         }
       }
       else if (action === 'appendLogBatch' && Array.isArray(req.data) && req.data.length > 0) {
@@ -5896,11 +5921,11 @@ function doPost(e) {
           var bKey = String(bl.id) + '|' + String(bl.waktu || '') + '|' + String(bl.status || '');
           if (!existingBatchKeys[bKey]) {
             existingBatchKeys[bKey] = true;
-            batchRows.push([bl.tanggal || '', bl.waktu || '', "'" + bl.id, bl.nama || '', bl.status || '', bl.gps || '', bl.timestamp || Date.now()]);
+            batchRows.push([bl.tanggal || '', bl.waktu || '', "'" + bl.id, bl.nama || '', bl.status || '', bl.gps || '', bl.anomalyFlag || '', bl.timestamp || Date.now()]);
           }
         }
         if (batchRows.length > 0) {
-          shLogBatch.getRange(shLogBatch.getLastRow() + 1, 1, batchRows.length, 7).setValues(batchRows);
+          shLogBatch.getRange(shLogBatch.getLastRow() + 1, 1, batchRows.length, 8).setValues(batchRows);
         }
       }
       else if (action === 'syncSettings' && req.data) {
@@ -5915,8 +5940,8 @@ function doPost(e) {
           req.data.map(function(g) { return ["'" + g.nip, g.nama, g.mapel, g.foto || '', g.updatedAt || Date.now()]; }));
       }
       else if (action === 'syncLog' && Array.isArray(req.data)) {
-        overwriteSheet_(ss.getSheetByName('LogPresensi'), ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Timestamp'],
-          req.data.map(function(l) { return [l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.timestamp || Date.now()]; }));
+        overwriteSheet_(ss.getSheetByName('LogPresensi'), ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Anomali', 'Timestamp'],
+          req.data.map(function(l) { return [l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.anomalyFlag || '', l.timestamp || Date.now()]; }));
       }
       else if (action === 'syncAgenda' && Array.isArray(req.data)) {
         overwriteSheet_(ss.getSheetByName('AgendaSekolah'), ['Tanggal', 'Judul_Agenda', 'Kategori', 'Updated_At'],
@@ -5937,8 +5962,8 @@ function doPost(e) {
             req.guruData.map(function(g) { return ["'" + g.nip, g.nama, g.mapel, g.foto || '', g.updatedAt || Date.now()]; }));
         }
         if (Array.isArray(req.logPresensi) && (req.logPresensi.length > 0 || allowEmpty)) {
-          overwriteSheet_(ss.getSheetByName('LogPresensi'), ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Timestamp'],
-            req.logPresensi.map(function(l) { return [l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.timestamp || Date.now()]; }));
+          overwriteSheet_(ss.getSheetByName('LogPresensi'), ['Tanggal', 'Waktu', 'ID', 'Nama', 'Status', 'Validasi_GPS', 'Anomali', 'Timestamp'],
+            req.logPresensi.map(function(l) { return [l.tanggal || '', l.waktu || '', "'" + l.id, l.nama || '', l.status || '', l.gps || '', l.anomalyFlag || '', l.timestamp || Date.now()]; }));
         }
         if (Array.isArray(req.agendaData)) {
           overwriteSheet_(ss.getSheetByName('AgendaSekolah'), ['Tanggal', 'Judul_Agenda', 'Kategori', 'Updated_At'],
@@ -6119,7 +6144,7 @@ function doPost(e) {
         } else if (navigator.onLine && appConfig.gsheetUrl && appConfig.gsheetUrl.startsWith('https://')) {
           if (offlineSyncQueue.length > 0) flushOfflineQueue(false);
           if (Date.now() - lastSilentPullTs > 15000) {
-            silentPullFromCloud(getCurrentSelectedYM(), false);
+            silentPullFromCloud(getCurrentYearMonth(), false);
           }
         }
       });
@@ -6173,7 +6198,7 @@ function doPost(e) {
         if (isFreshDevice || (bootInfo && bootInfo.forceFullSync)) {
           await silentPullFromCloud('', true);
         } else {
-          await silentPullFromCloud(getCurrentSelectedYM(), false);
+          await silentPullFromCloud(getCurrentYearMonth(), false);
         }
       }
     });
