@@ -1,4 +1,5 @@
 {
+"id": "./index.html",
   "name": "Presensi QR Enterprise",
   "short_name": "Presensi QR",
   "description": "Sistem Presensi QR Kriptografi, Geofencing GPS & Google Drive Sync",
