@@ -3689,7 +3689,6 @@
 
       if (appConfig.gsheetUrl && appConfig.autoSync) {
         await triggerAutoSync('syncSiswa', siswaData);
-        // Tarik kembali URL Google Drive hasil unggahan agar Base64 lokal digantikan link Drive
         await silentPullFromCloud(getCurrentSelectedYM());
       }
       recordAudit('SAVE_SISWA', `Menyimpan data siswa ${nama} (${nisn})`);
@@ -4604,12 +4603,86 @@
       showAlert('Konfigurasi Tersimpan', 'URL Google Apps Script, Dual-Token Security & Google Drive Media Sync berhasil disimpan.');
     }
 
-    function encodeSharePayload(obj) {
-      const jsonStr = JSON.stringify(obj);
-      const bytes = utf8ToBytesSafe(jsonStr);
-      let bin = '';
-      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return btoa(bin);
+    async function simpanProfilSekolah() {
+      if (guardGuruAccess('menyimpan profil sekolah')) return;
+      const nama = document.getElementById('profNamaSekolah')?.value.trim();
+      const kepsek = document.getElementById('profKepalaSekolah')?.value.trim();
+      const alamat = document.getElementById('profAlamat')?.value.trim();
+      const lat = parseFloat(document.getElementById('profLat')?.value);
+      const lng = parseFloat(document.getElementById('profLng')?.value);
+      const maxRadius = parseInt(document.getElementById('profMaxRadius')?.value, 10);
+
+      if (nama) appConfig.schoolName = nama;
+      if (kepsek) appConfig.headmaster = kepsek;
+      if (alamat) appConfig.address = alamat;
+      if (!isNaN(lat)) targetSchoolGPS.lat = lat;
+      if (!isNaN(lng)) targetSchoolGPS.lng = lng;
+      if (!isNaN(maxRadius) && maxRadius > 0) appConfig.maxRadiusMeters = maxRadius;
+      if (uploadedLogoDataUrl) appConfig.schoolLogo = uploadedLogoDataUrl;
+
+      const now = Date.now();
+      appConfig.updatedAt = now;
+      await saveAllData();
+      renderAllViews();
+      await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
+      recordAudit('SAVE_PROFIL', `Memperbarui profil & geofencing sekolah (${appConfig.schoolName})`);
+      showAlert('Profil Tersimpan', 'Profil sekolah, logo & titik koordinat GPS berhasil disimpan.');
+    }
+
+    async function simpanSesiSettings() {
+      if (guardGuruAccess('menyimpan jadwal sesi')) return;
+      const masukStart = document.getElementById('setMasukStart')?.value;
+      const masukEnd = document.getElementById('setMasukEnd')?.value;
+      const siangStart = document.getElementById('setSiangStart')?.value;
+      const siangEnd = document.getElementById('setSiangEnd')?.value;
+      const pulangStart = document.getElementById('setPulangStart')?.value;
+      const pulangEnd = document.getElementById('setPulangEnd')?.value;
+
+      if (!masukStart || !masukEnd || !siangStart || !siangEnd || !pulangStart || !pulangEnd) {
+        return showAlert('Jam Belum Lengkap', 'Pastikan seluruh jam mulai dan batas waktu untuk Jam Masuk, Siang, dan Pulang sudah terisi.');
+      }
+
+      if (masukStart >= masukEnd || siangStart >= siangEnd || pulangStart >= pulangEnd) {
+        return showAlert('Rentang Jam Tidak Valid', 'Jam mulai harus lebih awal daripada jam berakhir pada setiap sesi.');
+      }
+
+      const now = Date.now();
+      sesiSettings = {
+        masukStart,
+        masukEnd,
+        siangStart,
+        siangEnd,
+        pulangStart,
+        pulangEnd,
+        updatedAt: now
+      };
+      appConfig.updatedAt = now;
+
+      await saveAllData();
+      syncSesiModeUI();
+      renderAllViews();
+      await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
+      recordAudit('SAVE_SESI', `Memperbarui jadwal sesi: Masuk ${masukStart}-${masukEnd}, Siang ${siangStart}-${siangEnd}, Pulang ${pulangStart}-${pulangEnd}`);
+      showAlert('Jadwal Sesi Tersimpan', `Jadwal sesi berhasil diperbarui:\n• Masuk: ${masukStart} – ${masukEnd}\n• Siang: ${siangStart} – ${siangEnd}\n• Pulang: ${pulangStart} – ${pulangEnd}`);
+    }
+
+    async function simpanAntiTitipSettings() {
+      if (guardGuruAccess('menyimpan pengaturan anti-titip')) return;
+      const now = Date.now();
+      appConfig.antiTitip = {
+        enabled: Boolean(document.getElementById('setAntiTitipEnabled')?.checked),
+        deviceLockOneStudent: Boolean(document.getElementById('setAntiTitipDeviceLock')?.checked),
+        requireLiveSelfie: Boolean(document.getElementById('setAntiTitipLiveSelfie')?.checked),
+        disableGalleryKiosk: Boolean(document.getElementById('setAntiTitipNoGallery')?.checked),
+        blockOutsideRadius: Boolean(document.getElementById('setAntiTitipBlockGps')?.checked),
+        flagAnomaly: Boolean(document.getElementById('setAntiTitipFlagAnomaly')?.checked)
+      };
+      appConfig.updatedAt = now;
+      await saveAllData();
+      syncAntiTitipUI();
+      await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
+      recordAudit('SAVE_ANTI_TITIP', 'Memperbarui konfigurasi Keamanan Anti-Titip Absen');
+      showAlert('Keamanan Tersimpan', 'Pengaturan 5 Lapisan Proteksi Anti-Titip Absen berhasil disimpan dan disinkronkan.');
     }
 
     function decodeSharePayload(b64Str) {
@@ -4918,7 +4991,6 @@
           if (delDict[k] && (cItem.updatedAt || 0) <= delDict[k]) return;
           delete delDict[k];
           const existing = map.get(k);
-          // Prioritaskan URL Google Drive jika cloud sudah memiliki foto URL dan lokal masih Base64 atau kosong
           if (existing && (cItem.foto || '').startsWith('https://') && !(existing.foto || '').startsWith('https://')) {
             existing.foto = cItem.foto;
           }
@@ -5101,7 +5173,6 @@
           usersData: serializeUsersArray(),
           settingsData: buildSettingsCloudPayload()
         });
-        // Tarik kembali URL Google Drive hasil unggahan agar menggantikan Base64 lokal
         await silentPullFromCloud(getCurrentSelectedYM());
         if (!silent) showAlert('Push Berhasil', 'Seluruh data master, foto ke Google Drive, pengaturan, akun & log tersimpan.');
       } catch (e) {
@@ -5625,116 +5696,153 @@ function doPost(e) {
     return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() })).setMimeType(ContentService.MimeType.JSON);
   }
 }`;
+
       navigator.clipboard.writeText(gasCode).then(() => {
-        showAlert('Kode Apps Script v9.8.0 Disalin', 'Tempelkan ke Apps Script, jalankan fungsi "jalankanManual" untuk memberi izin akses Google Drive & Sheets, lalu Deploy sebagai Web App (Anyone).');
+        showAlert('Kode Apps Script v9.8.0 Disalin!', 'Tempelkan ke Ekstensi > Apps Script di Google Sheets Anda, jalankan jalankanManual, lalu Deploy ulang sebagai Web App (Versi Baru).');
       }).catch(() => {
-        showAlert('Gagal Salin Otomatis', 'Browser memblokir clipboard. Silakan izinkan akses clipboard pada situs ini.');
+        showAlert('Gagal Menyalin', 'Browser memblokir akses clipboard otomatis. Silakan salin langsung dari file Code.gs.');
       });
     }
 
-    // --- UI HELPERS, PROFIL, CSV & MODALS ---
-    function switchTab(tabId) {
-      const effRole = getEffectiveRole();
-      if (effRole === 'public_kiosk' && tabId !== 'scanner') {
-        tabId = 'scanner';
-      } else if (effRole === 'guru_walikelas' && tabId !== 'scanner' && tabId !== 'rekap') {
-        tabId = 'scanner';
-      }
-
-      if (tabId !== 'scanner' && html5QrCodeInstance && html5QrCodeInstance.isScanning) {
-        stopQrScanner();
-      }
-      activeTabState = tabId;
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab_${tabId}`)?.classList.remove('hidden');
-
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.className = 'nav-tab px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap';
-      });
-      const activeBtn = document.getElementById(`tabBtn_${tabId}`);
-      if (activeBtn) {
-        activeBtn.className = 'nav-tab px-3.5 py-2 rounded-xl bg-indigo-600 text-white flex items-center gap-1.5 whitespace-nowrap';
-      }
-      persistActiveSession();
-      if (tabId === 'kartu') renderKartuPrint();
-      if (tabId === 'rekap') renderRekapTable();
-      if (tabId === 'analitik') renderAnalytics();
-    }
-
+    // --- HELPER NORMALISASI, RBAC SCOPE, TAB, LOG, CSV, & MODAL ---
     function getEffectiveRole() {
-      if (currentUserRole === 'public_kiosk') return 'public_kiosk';
-      if (currentUserRole === 'guru_walikelas') return 'guru_walikelas';
-      return document.getElementById('roleSelector')?.value || currentUserRole;
+      if (!currentUserRole) return 'public_kiosk';
+      if (currentUserRole === 'superadmin') {
+        return document.getElementById('roleSelector')?.value || 'superadmin';
+      }
+      return currentUserRole;
+    }
+
+    function normalizeSiswaRecord(s) {
+      return {
+        nisn: String(s?.nisn || '').trim(),
+        nama: String(s?.nama || '').trim(),
+        kelas: String(s?.kelas || '').trim(),
+        foto: s?.foto || DEFAULT_SISWA_AVATAR,
+        updatedAt: Number(s?.updatedAt) || 0
+      };
+    }
+
+    function normalizeGuruRecord(g) {
+      return {
+        nip: String(g?.nip || '').trim(),
+        nama: String(g?.nama || '').trim(),
+        mapel: String(g?.mapel || '').trim(),
+        foto: g?.foto || DEFAULT_SISWA_AVATAR,
+        updatedAt: Number(g?.updatedAt) || 0
+      };
     }
 
     function getScopedSiswa() {
-      if (getEffectiveRole() === 'guru_walikelas' && !hasAllClassesAccess()) {
-        const target = String(currentUserKelasBinaan || '').trim().toLowerCase();
-        return siswaData.filter(s => String(s.kelas || '').trim().toLowerCase() === target);
+      const role = getEffectiveRole();
+      if (role === 'guru_walikelas' && !hasAllClassesAccess() && currentUserKelasBinaan) {
+        const targetKls = currentUserKelasBinaan.trim().toLowerCase();
+        return siswaData.filter(s => (s.kelas || '').trim().toLowerCase() === targetKls);
       }
       return siswaData;
     }
 
     function getScopedLogs() {
-      const effRole = getEffectiveRole();
-      if (effRole === 'public_kiosk') {
+      const role = getEffectiveRole();
+      if (role === 'public_kiosk') {
         const now = new Date();
         const todayIso = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-        return logPresensi.filter(l => getLogIsoDate(l) === todayIso).slice(0, 15);
+        return logPresensi.filter(l => getLogIsoDate(l) === todayIso).slice(0, 25);
       }
-      if (effRole === 'guru_walikelas' && !hasAllClassesAccess()) {
-        const allowedNisnSet = new Set(getScopedSiswa().map(s => s.nisn));
-        return logPresensi.filter(l => allowedNisnSet.has(l.id));
+      if (role === 'guru_walikelas' && !hasAllClassesAccess() && currentUserKelasBinaan) {
+        const allowedIds = new Set(getScopedSiswa().map(s => s.nisn));
+        return logPresensi.filter(l => allowedIds.has(String(l.id)));
       }
       return logPresensi;
     }
 
+    function switchTab(tabName) {
+      const role = getEffectiveRole();
+      if (role === 'public_kiosk' && tabName !== 'scanner') tabName = 'scanner';
+      if (role === 'guru_walikelas' && tabName !== 'scanner' && tabName !== 'rekap') tabName = 'scanner';
+
+      activeTabState = tabName;
+      document.querySelectorAll('.tab-section').forEach(sec => {
+        sec.classList.toggle('hidden', sec.id !== `tab_${tabName}`);
+      });
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        const isActive = btn.id === `tabBtn_${tabName}`;
+        btn.className = isActive
+          ? 'nav-tab px-3.5 py-2 rounded-xl bg-indigo-600 text-white flex items-center gap-1.5 whitespace-nowrap'
+          : 'nav-tab px-3.5 py-2 rounded-xl text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 whitespace-nowrap';
+      });
+
+      if (tabName === 'kartu') renderKartuPrint();
+      if (tabName === 'rekap') {
+        renderRekapTable();
+        renderCalendar();
+      }
+      if (tabName === 'analitik') renderAnalytics();
+      persistActiveSession();
+    }
+
+    function populateKelasFilters() {
+      const scoped = getScopedSiswa();
+      const kelasList = [...new Set(scoped.map(s => s.kelas).filter(Boolean))].sort();
+      const optionsHtml = `<option value="Semua">Semua Kelas</option>` +
+        kelasList.map(k => `<option value="${k}">${k}</option>`).join('');
+
+      ['filterKelasSiswa', 'filterKelasKartu', 'rekapKelasFilter'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const prev = el.value;
+        el.innerHTML = optionsHtml;
+        if ([...el.options].some(o => o.value === prev)) el.value = prev;
+      });
+    }
+
     function renderLogTable() {
       const tbody = document.getElementById('tableLogBody');
+      const summary = document.getElementById('logCountSummary');
       if (!tbody) return;
-      const isPublic = getEffectiveRole() === 'public_kiosk';
-      const q = isPublic ? '' : (document.getElementById('searchLogInput')?.value || '').toLowerCase();
-      const filtered = getScopedLogs().filter(l =>
+
+      const q = (document.getElementById('searchLogInput')?.value || '').toLowerCase();
+      const scoped = getScopedLogs().filter(l =>
         l.nama.toLowerCase().includes(q) || l.id.toLowerCase().includes(q)
       );
-      document.getElementById('logCountSummary').innerText = isPublic
-        ? `${filtered.length} presensi terbaru hari ini`
-        : `${filtered.length} catatan terekam`;
 
-      tbody.innerHTML = filtered.slice(0, 50).map((l, idx) => {
-        const isLate = l.status.includes('Terlambat') || l.status.includes('Cepat');
-        const isManualAbsen = /^(Izin|Sakit|Alpha)/i.test(l.status);
-        const badgeCls = isManualAbsen
-          ? 'bg-sky-100 text-sky-700'
-          : (isLate ? 'bg-amber-100 text-amber-700' : 'bg-emerald-100 text-emerald-700');
+      if (summary) summary.innerText = `${scoped.length} catatan terekam`;
 
-        const isDriveSelfie = (l.selfie || '').includes('drive.google.com');
-        const selfieBtn = l.selfie
-          ? `<button onclick="viewLogSelfieByIndex(${idx})" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg ${isDriveSelfie ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200'} text-[10px] font-bold" title="${isDriveSelfie ? 'Foto tersimpan di Google Drive' : 'Lihat Foto Selfie Live'}">📷 ${isDriveSelfie ? 'Drive' : 'Selfie'}</button>`
-          : '';
-        const isTitipFlag = l.gps.includes('INDIKASI TITIP') || Boolean(l.anomalyFlag);
-        const delBtn = isLimitedPresensiRole()
-          ? (selfieBtn || `<span class="text-[10px] text-slate-400">Terkunci</span>`)
-          : `<div class="inline-flex items-center gap-1">${selfieBtn}<button onclick="deleteLogEntry(${idx})" class="text-rose-500 hover:text-rose-700" title="Hapus Log"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div>`;
+      if (scoped.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" class="p-8 text-center text-slate-400">Belum ada data log presensi.</td></tr>`;
+        return;
+      }
+
+      const canDelete = !isLimitedPresensiRole();
+      tbody.innerHTML = scoped.slice(0, 100).map((l, idx) => {
+        let badgeCls = 'bg-emerald-100 text-emerald-700';
+        if (l.status.includes('Terlambat') || l.status.includes('Cepat')) badgeCls = 'bg-amber-100 text-amber-700';
+        else if (l.status.includes('Izin')) badgeCls = 'bg-sky-100 text-sky-700';
+        else if (l.status.includes('Sakit')) badgeCls = 'bg-purple-100 text-purple-700';
+        else if (l.status.includes('Alpha')) badgeCls = 'bg-rose-100 text-rose-700';
+
+        const isTitip = (l.gps || '').includes('INDIKASI TITIP') || Boolean(l.anomalyFlag);
         return `
-          <tr class="hover:bg-slate-50 border-b border-slate-100 ${isTitipFlag ? 'bg-rose-50/40' : ''}">
-            <td class="p-3 font-mono text-[11px] text-slate-500">${l.waktu}</td>
+          <tr class="hover:bg-slate-50 ${isTitip ? 'bg-rose-50/40' : ''}">
+            <td class="p-3 font-mono text-[11px] text-slate-600 whitespace-nowrap">${l.waktu}</td>
             <td class="p-3 font-mono font-bold text-indigo-600">${l.id}</td>
             <td class="p-3 font-semibold text-slate-800">${l.nama}</td>
-            <td class="p-3"><span class="px-2 py-0.5 rounded text-[10px] font-bold ${badgeCls}">${l.status}</span></td>
-            <td class="p-3 text-[11px] ${isTitipFlag ? 'text-rose-700 font-bold' : 'text-slate-500'}">${l.gps}</td>
-            <td class="p-3 text-center">${delBtn}</td>
+            <td class="p-3"><span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeCls}">${l.status}</span></td>
+            <td class="p-3 text-[11px] ${isTitip ? 'text-rose-700 font-bold' : 'text-slate-500'}">${l.gps || '-'}</td>
+            <td class="p-3 text-center whitespace-nowrap space-x-1">
+              ${l.selfie ? `<button type="button" onclick="viewLogSelfieByIndex(${idx})" class="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-[10px] font-bold">Foto</button>` : ''}
+              ${canDelete ? `<button type="button" onclick="deleteLogEntry(${l.timestamp || 0}, '${l.id}', '${l.waktu}')" class="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-lg text-[10px] font-bold">Hapus</button>` : ''}
+            </td>
           </tr>
         `;
       }).join('');
-      renderAppIcons();
     }
 
-    async function deleteLogEntry(idx) {
-      if (guardGuruAccess('menghapus riwayat presensi')) return;
-      const ok = await showConfirm('Hapus Log', 'Hapus catatan presensi ini?');
+    async function deleteLogEntry(ts, id, waktu) {
+      if (guardGuruAccess('menghapus log presensi')) return;
+      const ok = await showConfirm('Hapus Catatan Presensi', `Hapus log presensi ID ${id} pada ${waktu}?`);
       if (!ok) return;
-      logPresensi.splice(idx, 1);
+      logPresensi = logPresensi.filter(l => !(String(l.id) === String(id) && String(l.waktu) === String(waktu) && Number(l.timestamp || 0) === Number(ts || 0)));
       await saveAllData();
       await triggerAutoSync('syncLog', logPresensi);
       renderLogTable();
@@ -5743,344 +5851,155 @@ function doPost(e) {
     }
 
     function exportLogCSV() {
-      if (getEffectiveRole() === 'public_kiosk') return;
       const scoped = getScopedLogs();
-      const lines = ['Tanggal,Waktu,ID,Nama,Status,GPS_Keterangan,Bukti_Selfie_Drive'];
-      scoped.forEach(l => lines.push(`"${getLogIsoDate(l)}","${l.waktu}","${l.id}","${l.nama}","${l.status}","${l.gps}","${l.selfie || ''}"`));
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Log_Presensi_${new Date().toISOString().slice(0, 10)}.csv`;
-      a.click();
-    }
-
-    function populateKelasFilters() {
-      const kelasList = [...new Set(getScopedSiswa().map(s => s.kelas).filter(Boolean))].sort();
-      ['filterKelasSiswa', 'filterKelasKartu', 'rekapKelasFilter'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        const curr = el.value;
-        const showAll = !(getEffectiveRole() === 'guru_walikelas' && !hasAllClassesAccess() && kelasList.length === 1);
-        el.innerHTML = (showAll ? '<option value="Semua">Semua Kelas</option>' : '') + kelasList.map(k => `<option value="${k}">${k}</option>`).join('');
-        if (kelasList.includes(curr)) el.value = curr;
+      const lines = ['Tanggal,Waktu,ID,Nama,Status,Validasi_GPS'];
+      scoped.forEach(l => {
+        lines.push(`"${getLogIsoDate(l)}","${l.waktu}","${l.id}","${l.nama}","${l.status}","${(l.gps || '').replace(/"/g, '""')}"`);
       });
-    }
-
-    function loadProfilSekolahUI() {
-      document.getElementById('headerSchoolName').innerText = appConfig.schoolName;
-      document.getElementById('headerSchoolLogo').src = appConfig.schoolLogo || DEFAULT_LOGO_SVG;
-      document.getElementById('previewLogoSekolah').src = appConfig.schoolLogo || DEFAULT_LOGO_SVG;
-      document.getElementById('profNamaSekolah').value = appConfig.schoolName;
-      document.getElementById('profKepalaSekolah').value = appConfig.headmaster;
-      document.getElementById('profAlamat').value = appConfig.address;
-      document.getElementById('profLat').value = targetSchoolGPS.lat;
-      document.getElementById('profLng').value = targetSchoolGPS.lng;
-      document.getElementById('profMaxRadius').value = appConfig.maxRadiusMeters;
-
-      document.getElementById('setMasukStart').value = sesiSettings.masukStart;
-      document.getElementById('setMasukEnd').value = sesiSettings.masukEnd;
-      document.getElementById('setSiangStart').value = sesiSettings.siangStart;
-      document.getElementById('setSiangEnd').value = sesiSettings.siangEnd;
-      document.getElementById('setPulangStart').value = sesiSettings.pulangStart;
-      document.getElementById('setPulangEnd').value = sesiSettings.pulangEnd;
-
-      document.getElementById('gsheetUrl').value = appConfig.gsheetUrl || '';
-      document.getElementById('apiSecurityToken').value = appConfig.apiToken || '';
-      document.getElementById('scanSecurityToken').value = appConfig.scanToken || '';
-      document.getElementById('toggleAutoSync').checked = appConfig.autoSync !== false;
-      const retEl = document.getElementById('localRetentionDays');
-      if (retEl) retEl.value = String(appConfig.localRetentionDays ?? 45);
-
-      const antiCfg = getAntiTitipConfig();
-      const setChk = (id, val) => { const el = document.getElementById(id); if (el) el.checked = Boolean(val); };
-      setChk('setAntiTitipEnabled', antiCfg.enabled);
-      setChk('setAntiTitipDeviceLock', antiCfg.deviceLockOneStudent);
-      setChk('setAntiTitipLiveSelfie', antiCfg.requireLiveSelfie);
-      setChk('setAntiTitipNoGallery', antiCfg.disableGalleryKiosk);
-      setChk('setAntiTitipBlockGps', antiCfg.blockOutsideRadius);
-      setChk('setAntiTitipFlagAnomaly', antiCfg.flagAnomaly);
-      syncAntiTitipUI();
-
-      updateStorageUsageUI();
-    }
-
-    async function simpanAntiTitipSettings() {
-      if (guardGuruAccess('mengubah pengaturan keamanan anti-titip')) return;
-      appConfig.antiTitip = {
-        enabled: Boolean(document.getElementById('setAntiTitipEnabled')?.checked),
-        deviceLockOneStudent: Boolean(document.getElementById('setAntiTitipDeviceLock')?.checked),
-        requireLiveSelfie: Boolean(document.getElementById('setAntiTitipLiveSelfie')?.checked),
-        disableGalleryKiosk: Boolean(document.getElementById('setAntiTitipNoGallery')?.checked),
-        blockOutsideRadius: Boolean(document.getElementById('setAntiTitipBlockGps')?.checked),
-        flagAnomaly: Boolean(document.getElementById('setAntiTitipFlagAnomaly')?.checked)
-      };
-      appConfig.updatedAt = Date.now();
-      await saveAllData();
-      syncAntiTitipUI();
-      if (appConfig.gsheetUrl && appConfig.autoSync) {
-        await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
-      }
-      recordAudit('UPDATE_ANTI_TITIP', 'Memperbarui konfigurasi keamanan Anti-Titip Absen');
-      showAlert('Anti-Titip Tersimpan', 'Pengaturan 5 lapisan keamanan Anti-Titip Absen berhasil disimpan dan disinkronkan ke Google Sheets.');
-    }
-
-    async function simpanProfilSekolah() {
-      if (guardGuruAccess('mengubah profil sekolah')) return;
-      appConfig.schoolName = document.getElementById('profNamaSekolah').value.trim();
-      appConfig.headmaster = document.getElementById('profKepalaSekolah').value.trim();
-      appConfig.address = document.getElementById('profAlamat').value.trim();
-      targetSchoolGPS.lat = parseFloat(document.getElementById('profLat').value) || -6.7321;
-      targetSchoolGPS.lng = parseFloat(document.getElementById('profLng').value) || 108.5521;
-      appConfig.maxRadiusMeters = parseInt(document.getElementById('profMaxRadius').value) || 150;
-      appConfig.schoolLogo = uploadedLogoDataUrl || DEFAULT_LOGO_SVG;
-      appConfig.updatedAt = Date.now();
-      await saveAllData();
-      loadProfilSekolahUI();
-      renderKartuPrint();
-      if (appConfig.gsheetUrl && appConfig.autoSync) {
-        await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
-        await silentPullFromCloud(getCurrentSelectedYM());
-      }
-      showAlert('Profil Tersimpan', 'Profil sekolah, logo Google Drive & koordinat GPS berhasil diperbarui.');
-    }
-
-    async function simpanSesiSettings() {
-      if (guardGuruAccess('mengubah jadwal sesi')) return;
-      sesiSettings.masukStart = document.getElementById('setMasukStart').value;
-      sesiSettings.masukEnd = document.getElementById('setMasukEnd').value;
-      sesiSettings.siangStart = document.getElementById('setSiangStart').value;
-      sesiSettings.siangEnd = document.getElementById('setSiangEnd').value;
-      sesiSettings.pulangStart = document.getElementById('setPulangStart').value;
-      sesiSettings.pulangEnd = document.getElementById('setPulangEnd').value;
-      sesiSettings.updatedAt = Date.now();
-      appConfig.updatedAt = Date.now();
-      await saveAllData();
-      if (appConfig.gsheetUrl && appConfig.autoSync) {
-        await triggerAutoSync('syncSettings', buildSettingsCloudPayload());
-      }
-      showAlert('Jadwal Sesi Tersimpan', 'Jam masuk, siang, dan pulang berhasil diperbarui dan disinkronkan.');
-    }
-
-    function normalizeSiswaRecord(row) {
-      const obj = row || {};
-      const nisn = String(obj.nisn ?? obj.NISN ?? obj.nis ?? obj.NIS ?? '').replace(/^'/, '').trim();
-      const nama = String(obj.nama ?? obj.Nama ?? obj.Nama_Lengkap ?? obj.nama_lengkap ?? '').trim();
-      const kelas = String(obj.kelas ?? obj.Kelas ?? '').trim();
-      const fotoRaw = String(obj.foto ?? obj.Foto ?? obj.Foto_Drive_URL ?? obj.Foto_Base64 ?? '').trim();
-      return {
-        nisn,
-        nama,
-        kelas,
-        foto: fotoRaw || DEFAULT_SISWA_AVATAR,
-        updatedAt: Number(obj.updatedAt ?? obj.Updated_At) || Date.now()
-      };
-    }
-
-    function normalizeGuruRecord(row) {
-      const obj = row || {};
-      const nip = String(obj.nip ?? obj.NIP ?? '').replace(/^'/, '').trim();
-      const nama = String(obj.nama ?? obj.Nama ?? obj.Nama_Lengkap ?? '').trim();
-      const mapel = String(obj.mapel ?? obj.Mapel ?? obj.Jabatan_Mapel ?? obj.jabatan ?? '').trim();
-      const fotoRaw = String(obj.foto ?? obj.Foto ?? obj.Foto_Drive_URL ?? obj.Foto_Base64 ?? '').trim();
-      return {
-        nip,
-        nama,
-        mapel,
-        foto: fotoRaw || DEFAULT_SISWA_AVATAR,
-        updatedAt: Number(obj.updatedAt ?? obj.Updated_At) || Date.now()
-      };
-    }
-
-    function parseCsvLine(line, delimiter = ',') {
-      const result = [];
-      let current = '';
-      let inQuotes = false;
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === delimiter && !inQuotes) {
-          result.push(current.trim());
-          current = '';
-        } else {
-          current += ch;
-        }
-      }
-      result.push(current.trim());
-      return result;
-    }
-
-    function detectCsvDelimiter(headerLine) {
-      const commas = (headerLine.match(/,/g) || []).length;
-      const semis = (headerLine.match(/;/g) || []).length;
-      return semis > commas ? ';' : ',';
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Log_Presensi_${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
     }
 
     function downloadTemplateSiswaCSV() {
-      const csv = 'NISN,Nama Lengkap,Kelas\n0051234563,Budi Santoso,10-B\n0051234564,Citra Lestari,10-B';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'Template_Siswa.csv';
-      a.click();
+      const csv = 'NISN,Nama_Lengkap,Kelas\n0051234563,Budi Santoso,10-A\n0051234564,Ayu Lestari,10-B';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Template_Import_Siswa.csv';
+      link.click();
     }
 
-    function importSiswaCSV(e) {
-      if (guardGuruAccess('mengimpor data siswa CSV')) return;
-      const file = e.target.files[0];
+    function importSiswaCSV(event) {
+      if (guardGuruAccess('mengimpor CSV siswa')) return;
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const rawText = String(ev.target.result || '').replace(/^\uFEFF/, '');
-        const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) {
-          e.target.value = '';
-          return showAlert('CSV Kosong', 'File CSV tidak memiliki baris data siswa.');
-        }
-
-        const delimiter = detectCsvDelimiter(lines[0]);
-        const headers = parseCsvLine(lines[0], delimiter).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-
-        let nisnIdx = headers.findIndex(h => h === 'nisn' || h === 'nis' || h === 'id');
-        let namaIdx = headers.findIndex(h => h.includes('nama'));
-        let kelasIdx = headers.findIndex(h => h.includes('kelas') || h.includes('rombel'));
-
-        if (nisnIdx === -1) nisnIdx = 0;
-        if (namaIdx === -1) namaIdx = 1;
-        if (kelasIdx === -1) kelasIdx = 2;
-
+      reader.onload = async (e) => {
+        const lines = String(e.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let added = 0;
-        let updated = 0;
-        lines.slice(1).forEach(line => {
-          const cols = parseCsvLine(line, delimiter);
-          const nisn = String(cols[nisnIdx] || '').replace(/^'/, '').trim();
-          const nama = String(cols[namaIdx] || '').trim();
-          const kelas = String(cols[kelasIdx] || '').trim() || '10-A';
-
-          if (nisn && nama) {
-            delete deletedRecords.siswa[nisn];
-            const existing = siswaData.find(s => s.nisn === nisn);
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 3 && cols[0] && cols[1]) {
+            const existing = siswaData.find(s => s.nisn === cols[0]);
             if (existing) {
-              existing.nama = nama;
-              existing.kelas = kelas;
+              existing.nama = cols[1];
+              existing.kelas = cols[2];
               existing.updatedAt = Date.now();
-              updated++;
             } else {
-              siswaData.push({ nisn, nama, kelas, foto: DEFAULT_SISWA_AVATAR, updatedAt: Date.now() });
-              added++;
+              siswaData.push({ nisn: cols[0], nama: cols[1], kelas: cols[2], foto: DEFAULT_SISWA_AVATAR, updatedAt: Date.now() });
             }
+            delete deletedRecords.siswa[cols[0]];
+            added++;
           }
-        });
-
+        }
         await saveAllData();
         await triggerAutoSync('syncSiswa', siswaData);
         populateKelasFilters();
         renderSiswaTable();
         renderKartuPrint();
-        e.target.value = '';
-        showAlert('Import CSV Berhasil', `${added} siswa baru ditambahkan dan ${updated} data siswa diperbarui.`);
+        event.target.value = '';
+        showAlert('Import CSV Berhasil', `${added} data siswa berhasil diproses.`);
       };
       reader.readAsText(file);
     }
 
     function downloadTemplateGuruCSV() {
-      const csv = 'NIP,Nama Lengkap,Jabatan / Mapel\n198702022015012002,Siti Aminah S.Pd,Bahasa Indonesia';
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = 'Template_Guru.csv';
-      a.click();
+      const csv = 'NIP,Nama_Lengkap,Jabatan_Mapel\n198705122015022001,Dra. Ratna Sari,Bahasa Indonesia';
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'Template_Import_Guru.csv';
+      link.click();
     }
 
-    function importGuruCSV(e) {
-      if (guardGuruAccess('mengimpor data guru CSV')) return;
-      const file = e.target.files[0];
+    function importGuruCSV(event) {
+      if (guardGuruAccess('mengimpor CSV guru')) return;
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async (ev) => {
-        const rawText = String(ev.target.result || '').replace(/^\uFEFF/, '');
-        const lines = rawText.split(/\r?\n/).filter(l => l.trim().length > 0);
-        if (lines.length < 2) {
-          e.target.value = '';
-          return showAlert('CSV Kosong', 'File CSV tidak memiliki baris data guru.');
-        }
-
-        const delimiter = detectCsvDelimiter(lines[0]);
-        const headers = parseCsvLine(lines[0], delimiter).map(h => h.toLowerCase().replace(/[^a-z0-9]/g, ''));
-
-        let nipIdx = headers.findIndex(h => h === 'nip' || h === 'nuptk' || h === 'id');
-        let namaIdx = headers.findIndex(h => h.includes('nama'));
-        let mapelIdx = headers.findIndex(h => h.includes('mapel') || h.includes('jabatan'));
-
-        if (nipIdx === -1) nipIdx = 0;
-        if (namaIdx === -1) namaIdx = 1;
-        if (mapelIdx === -1) mapelIdx = 2;
-
+      reader.onload = async (e) => {
+        const lines = String(e.target.result || '').split(/\r?\n/).map(l => l.trim()).filter(Boolean);
         let added = 0;
-        let updated = 0;
-        lines.slice(1).forEach(line => {
-          const cols = parseCsvLine(line, delimiter);
-          const nip = String(cols[nipIdx] || '').replace(/^'/, '').trim();
-          const nama = String(cols[namaIdx] || '').trim();
-          const mapel = String(cols[mapelIdx] || '').trim() || 'Guru';
-
-          if (nip && nama) {
-            delete deletedRecords.guru[nip];
-            const existing = guruData.find(g => g.nip === nip);
+        for (let i = 1; i < lines.length; i++) {
+          const cols = lines[i].split(/[,;]/).map(c => c.replace(/^"|"$/g, '').trim());
+          if (cols.length >= 3 && cols[0] && cols[1]) {
+            const existing = guruData.find(g => g.nip === cols[0]);
             if (existing) {
-              existing.nama = nama;
-              existing.mapel = mapel;
+              existing.nama = cols[1];
+              existing.mapel = cols[2];
               existing.updatedAt = Date.now();
-              updated++;
             } else {
-              guruData.push({ nip, nama, mapel, foto: DEFAULT_SISWA_AVATAR, updatedAt: Date.now() });
-              added++;
+              guruData.push({ nip: cols[0], nama: cols[1], mapel: cols[2], foto: DEFAULT_SISWA_AVATAR, updatedAt: Date.now() });
             }
+            delete deletedRecords.guru[cols[0]];
+            added++;
           }
-        });
-
+        }
         await saveAllData();
         await triggerAutoSync('syncGuru', guruData);
         renderGuruTable();
         renderKartuPrint();
-        e.target.value = '';
-        showAlert('Import Guru Berhasil', `${added} guru baru ditambahkan dan ${updated} data guru diperbarui.`);
+        event.target.value = '';
+        showAlert('Import CSV Berhasil', `${added} data guru berhasil diproses.`);
       };
       reader.readAsText(file);
     }
 
     function exportDataJSON() {
-      if (guardGuruAccess('mengekspor backup JSON')) return;
-      const blob = new Blob([localStorage.getItem(STORAGE_KEY) || '{}'], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `Backup_Presensi_QR_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
+      const data = {
+        appConfig,
+        targetSchoolGPS,
+        sesiSettings,
+        siswaData,
+        guruData,
+        logPresensi,
+        agendaData,
+        userCredentials
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = `Backup_Presensi_QR_${new Date().toISOString().slice(0, 10)}.json`;
+      link.click();
     }
 
-    function importDataJSON(e) {
-      if (guardGuruAccess('merestore backup JSON')) return;
-      const file = e.target.files[0];
+    function importDataJSON(event) {
+      if (guardGuruAccess('melakukan restore backup JSON')) return;
+      const file = event.target.files?.[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = async (ev) => {
+      reader.onload = async (e) => {
         try {
-          const parsed = JSON.parse(ev.target.result);
+          const parsed = JSON.parse(e.target.result);
           applyLoadedState(parsed);
           await saveAllData();
           renderAllViews();
-          showAlert('Restore Berhasil', 'Database lokal berhasil dipulihkan dari file JSON.');
+          showAlert('Restore Berhasil', 'Data backup JSON berhasil dipulihkan ke aplikasi.');
         } catch (err) {
-          showAlert('File Tidak Valid', 'Format JSON tidak dikenali.');
+          showAlert('File Tidak Valid', 'Format file backup JSON rusak atau tidak sesuai.');
         }
+        event.target.value = '';
       };
       reader.readAsText(file);
     }
 
-    function showAlert(title, message, photoUrl = null, autoCloseMs = 0) {
+    function encodeSharePayload(obj) {
+      const jsonStr = JSON.stringify(obj);
+      if (typeof TextEncoder !== 'undefined') {
+        const bytes = new TextEncoder().encode(jsonStr);
+        let bin = '';
+        for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      return btoa(unescape(encodeURIComponent(jsonStr)));
+    }
+
+    function showAlert(title, message, photoSrc = '', autoCloseMs = 0) {
+      const modal = document.getElementById('alertModal');
+      if (!modal) return;
       if (alertAutoCloseTimer) {
         clearTimeout(alertAutoCloseTimer);
         alertAutoCloseTimer = null;
@@ -6093,42 +6012,99 @@ function doPost(e) {
       const driveWrap = document.getElementById('alertDriveLinkWrap');
       const driveBtn = document.getElementById('alertDriveLinkBtn');
 
-      if (photoUrl) {
-        photoImg.src = photoUrl;
+      if (photoSrc && photoWrap && photoImg) {
+        photoImg.src = photoSrc;
         photoWrap.classList.remove('hidden');
-        if (driveWrap && driveBtn && String(photoUrl).includes('drive.google.com')) {
-          driveBtn.href = photoUrl;
-          driveWrap.classList.remove('hidden');
-        } else if (driveWrap) {
-          driveWrap.classList.add('hidden');
+        if (driveWrap && driveBtn) {
+          if (photoSrc.startsWith('https://drive.google.com/')) {
+            driveBtn.href = photoSrc;
+            driveWrap.classList.remove('hidden');
+          } else {
+            driveWrap.classList.add('hidden');
+          }
         }
-      } else {
+      } else if (photoWrap) {
         photoWrap.classList.add('hidden');
         if (driveWrap) driveWrap.classList.add('hidden');
       }
 
-      document.getElementById('alertModal').classList.remove('hidden');
+      modal.classList.remove('hidden');
       renderAppIcons();
       if (autoCloseMs > 0) {
-        alertAutoCloseTimer = setTimeout(() => {
-          document.getElementById('alertModal').classList.add('hidden');
-        }, autoCloseMs);
+        alertAutoCloseTimer = setTimeout(() => modal.classList.add('hidden'), autoCloseMs);
       }
     }
 
     function showConfirm(title, message) {
       return new Promise((resolve) => {
+        const modal = document.getElementById('confirmModal');
         document.getElementById('confirmTitle').innerText = title;
         document.getElementById('confirmMessage').innerText = message;
-        const modal = document.getElementById('confirmModal');
         modal.classList.remove('hidden');
-        document.getElementById('confirmOkBtn').onclick = () => { modal.classList.add('hidden'); resolve(true); };
-        document.getElementById('confirmCancelBtn').onclick = () => { modal.classList.add('hidden'); resolve(false); };
+
+        const okBtn = document.getElementById('confirmOkBtn');
+        const cancelBtn = document.getElementById('confirmCancelBtn');
+        const cleanup = (val) => {
+          modal.classList.add('hidden');
+          okBtn.onclick = null;
+          cancelBtn.onclick = null;
+          resolve(val);
+        };
+        okBtn.onclick = () => cleanup(true);
+        cancelBtn.onclick = () => cleanup(false);
       });
     }
 
+    function syncSettingsForms() {
+      const headerLogo = document.getElementById('headerSchoolLogo');
+      const prevLogo = document.getElementById('previewLogoSekolah');
+      if (headerLogo) headerLogo.src = appConfig.schoolLogo || DEFAULT_LOGO_SVG;
+      if (prevLogo) prevLogo.src = appConfig.schoolLogo || DEFAULT_LOGO_SVG;
+
+      const hName = document.getElementById('headerSchoolName');
+      if (hName) hName.innerText = appConfig.schoolName;
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+      setVal('profNamaSekolah', appConfig.schoolName);
+      setVal('profKepalaSekolah', appConfig.headmaster);
+      setVal('profAlamat', appConfig.address);
+      setVal('profLat', targetSchoolGPS.lat);
+      setVal('profLng', targetSchoolGPS.lng);
+      setVal('profMaxRadius', appConfig.maxRadiusMeters);
+
+      setVal('setMasukStart', sesiSettings.masukStart);
+      setVal('setMasukEnd', sesiSettings.masukEnd);
+      setVal('setSiangStart', sesiSettings.siangStart);
+      setVal('setSiangEnd', sesiSettings.siangEnd);
+      setVal('setPulangStart', sesiSettings.pulangStart);
+      setVal('setPulangEnd', sesiSettings.pulangEnd);
+
+      const dispM = document.getElementById('dispJamMasuk');
+      const dispS = document.getElementById('dispJamSiang');
+      const dispP = document.getElementById('dispJamPulang');
+      if (dispM) dispM.innerText = `${sesiSettings.masukStart} - ${sesiSettings.masukEnd}`;
+      if (dispS) dispS.innerText = `${sesiSettings.siangStart} - ${sesiSettings.siangEnd}`;
+      if (dispP) dispP.innerText = `${sesiSettings.pulangStart} - ${sesiSettings.pulangEnd}`;
+
+      setVal('gsheetUrl', appConfig.gsheetUrl);
+      setVal('apiSecurityToken', appConfig.apiToken);
+      setVal('scanSecurityToken', appConfig.scanToken);
+      setVal('localRetentionDays', String(appConfig.localRetentionDays ?? 45));
+      const autoSyncEl = document.getElementById('toggleAutoSync');
+      if (autoSyncEl) autoSyncEl.checked = appConfig.autoSync !== false;
+
+      const at = getAntiTitipConfig();
+      const setChk = (id, b) => { const el = document.getElementById(id); if (el) el.checked = Boolean(b); };
+      setChk('setAntiTitipEnabled', at.enabled);
+      setChk('setAntiTitipDeviceLock', at.deviceLockOneStudent);
+      setChk('setAntiTitipLiveSelfie', at.requireLiveSelfie);
+      setChk('setAntiTitipNoGallery', at.disableGalleryKiosk);
+      setChk('setAntiTitipBlockGps', at.blockOutsideRadius);
+      setChk('setAntiTitipFlagAnomaly', at.flagAnomaly);
+    }
+
     function renderAllViews() {
-      loadProfilSekolahUI();
+      syncSettingsForms();
       populateKelasFilters();
       renderLogTable();
       renderSiswaTable();
@@ -6139,68 +6115,50 @@ function doPost(e) {
       renderAnalytics();
       renderUsersTable();
       renderResetRequestsTable();
+      updateCloudIndicator();
+      updateStorageUsageUI();
       renderAppIcons();
     }
 
-    // --- BOOTSTRAP ---
-    window.addEventListener('DOMContentLoaded', async () => {
-      registerPwaServiceWorker();
+    // --- INISIALISASI SAAT HALAMAN DIMUAT ---
+    window.addEventListener('DOMContentLoaded', () => {
       loadAllData();
-      const urlHashResult = applySetupFromUrlHash();
+      const hashResult = applySetupFromUrlHash();
 
-      const now = new Date();
       const monthPicker = document.getElementById('rekapMonthPicker');
-      if (monthPicker) monthPicker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      if (monthPicker && !monthPicker.value) {
+        const now = new Date();
+        monthPicker.value = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      }
 
       syncSesiModeUI();
-      initGPS();
-      renderAllViews();
-
-      if (urlHashResult === 'kiosk') {
-        enterPublicPresensiMode(false);
-      } else if (urlHashResult === true) {
-        clearPersistedSession();
-        showAlert('Perangkat Tersinkronisasi', 'Konfigurasi sekolah dan token keamanan telah diterapkan. Silakan login atau masuk Mode Presensi Umum.');
-      } else {
-        restoreActiveSession();
-      }
-
-      if (navigator.onLine && appConfig.gsheetUrl && appConfig.gsheetUrl.startsWith('https://')) {
-        if (offlineSyncQueue.length > 0) {
-          flushOfflineQueue(false);
-        }
-        silentPullFromCloud(getCurrentSelectedYM());
-      }
-
       setInterval(() => {
-        const el = document.getElementById('liveClock');
-        if (el) el.innerText = new Date().toTimeString().slice(0, 8);
+        const clockEl = document.getElementById('liveClock');
+        if (clockEl) clockEl.innerText = new Date().toTimeString().slice(0, 8);
         if (document.getElementById('toggleAutoSesi')?.checked) {
-          const nextSesi = getAutoSesiByClock();
-          if (nextSesi !== aktifSesi) {
-            aktifSesi = nextSesi;
+          const autoSesi = getAutoSesiByClock();
+          if (autoSesi !== aktifSesi) {
+            aktifSesi = autoSesi;
             updateSesiButtonStyles();
           }
         }
       }, 1000);
 
-      setInterval(() => {
-        if (navigator.onLine && appConfig.gsheetUrl && appConfig.autoSync) {
-          if (offlineSyncQueue.length > 0) {
-            flushOfflineQueue(false);
-          } else {
-            silentPullFromCloud(getCurrentSelectedYM());
-          }
-        }
-      }, 20000);
-    });
+      initGPS();
+      registerPwaServiceWorker();
 
-    window.addEventListener('online', () => {
-      updateCloudIndicator();
-      flushOfflineQueue(true);
-      silentPullFromCloud(getCurrentSelectedYM());
+      if (hashResult === 'kiosk') {
+        enterPublicPresensiMode(false);
+      } else if (!restoreActiveSession()) {
+        renderAllViews();
+      }
+
+      window.addEventListener('online', () => {
+        updateCloudIndicator();
+        flushOfflineQueue(true);
+      });
+      window.addEventListener('offline', updateCloudIndicator);
     });
-    window.addEventListener('offline', updateCloudIndicator);
   </script>
 </body>
 </html>
