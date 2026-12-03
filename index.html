@@ -2936,6 +2936,29 @@
       let isoDate = `${nowObj.getFullYear()}-${String(nowObj.getMonth() + 1).padStart(2, '0')}-${String(nowObj.getDate()).padStart(2, '0')}`;
       const maxRad = appConfig.maxRadiusMeters || 150;
 
+      // --- VALIDASI PENCEGAHAN PRESENSI GANDA (1 ID = 1x PER SESI PER HARI) ---
+      if (!susulanOpts) {
+        const alreadyScannedToday = logPresensi.find(l => {
+          if (String(l.id) !== String(code)) return false;
+          if (getLogIsoDate(l) !== isoDate) return false;
+          const st = String(l.status || '');
+          return st.includes(`(${aktifSesi})`);
+        });
+
+        if (alreadyScannedToday) {
+          lastScanTimestamps[code] = now;
+          playInstantBeep(false);
+          triggerScanFlash('bg-amber-500/40');
+          speakFemaleVoice(`Peringatan. ${person.nama} sudah melakukan presensi ${aktifSesi} hari ini.`);
+          return showAlert(
+            'Sudah Melakukan Presensi!',
+            `${person.nama} (${person.kelas || person.mapel || '-'}) sudah tercatat "${alreadyScannedToday.status}" pada ${alreadyScannedToday.waktu}. Pemindaian ganda pada sesi yang sama ditolak otomatis.`,
+            person.foto || DEFAULT_SISWA_AVATAR,
+            3500
+          );
+        }
+      }
+
       // --- 5 LAPISAN PROTEKSI ANTI-TITIP ABSEN ---
       let liveSelfieDataUrl = '';
       if (!susulanOpts && antiCfg.enabled) {
