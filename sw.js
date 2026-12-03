@@ -4,6 +4,10 @@ const CORE_ASSETS = [
   './index.html',
   './manifest.json'
 ];
+// ... existing code ...
+      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+  );
+});
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
