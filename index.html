@@ -1759,7 +1759,7 @@
       { tanggal: '2026-11-25', judul: 'Hari Guru Nasional', kategori: 'kegiatan', updatedAt: 1700000000000 }
     ];
 
-    let deletedRecords = { siswa: {}, guru: {}, agenda: {}, users: {} };
+    let deletedRecords = { siswa: {}, guru: {}, agenda: {}, users: {}, logs: {} };
 
     function getDefaultUserCredentials() {
       return {
@@ -2207,7 +2207,7 @@
       if (Array.isArray(parsed.guruData)) guruData = parsed.guruData.map(normalizeGuruRecord);
       if (Array.isArray(parsed.logPresensi)) logPresensi = parsed.logPresensi;
       if (Array.isArray(parsed.agendaData)) agendaData = parsed.agendaData;
-      if (parsed.deletedRecords) deletedRecords = { siswa: {}, guru: {}, agenda: {}, users: {}, ...parsed.deletedRecords };
+      if (parsed.deletedRecords) deletedRecords = { siswa: {}, guru: {}, agenda: {}, users: {}, logs: {}, ...parsed.deletedRecords };
       if (parsed.userCredentials) {
         userCredentials = { ...userCredentials, ...parsed.userCredentials };
         Object.keys(deletedRecords.users || {}).forEach(delU => {
@@ -4908,20 +4908,20 @@
       return json;
     }
 
-    async function triggerAutoSync(action, data) {
+    async function triggerAutoSync(action, data, extraPayload = {}) {
       if (!appConfig.gsheetUrl || !appConfig.autoSync) return null;
       if (isLimitedPresensiRole() && action !== 'appendLog') return null;
 
       if (!navigator.onLine) {
-        offlineSyncQueue.push({ action, data, queuedAt: Date.now() });
+        offlineSyncQueue.push({ action, data, extraPayload, queuedAt: Date.now() });
         await saveAllData();
         return null;
       }
 
       try {
-        return await sendSignedRequest({ action, data });
+        return await sendSignedRequest({ action, data, ...extraPayload });
       } catch (e) {
-        offlineSyncQueue.push({ action, data, queuedAt: Date.now() });
+        offlineSyncQueue.push({ action, data, extraPayload, queuedAt: Date.now() });
         await saveAllData();
         return null;
       }
@@ -4962,7 +4962,7 @@
 
         for (const item of otherItems) {
           try {
-            await sendSignedRequest({ action: item.action, data: item.data });
+            await sendSignedRequest({ action: item.action, data: item.data, ...(item.extraPayload || {}) });
           } catch (e) {
             remaining.push(item);
           }
@@ -5062,15 +5062,25 @@
           const delTs = deletedRecords.users[uname] || 0;
           if (delTs && (cu.updatedAt || 0) <= delTs) return;
           delete deletedRecords.users[uname];
-          const existing = userCredentials[uname];
-          if (!existing || (cu.updatedAt || 0) >= (existing.updatedAt || 0)) {
+          const existingUser = userCredentials[uname];
+          if (!existingUser || (cu.updatedAt || 0) >= (existingUser.updatedAt || 0)) {
             userCredentials[uname] = {
-              name: cu.name || uname,
-              role: cu.role || 'admin',
-              kelasBinaan: cu.kelasBinaan || '',
-              passHash: cu.passHash,
-              updatedAt: cu.updatedAt || Date.now()
+              name: String(cu.name || existingUser?.name || uname),
+              role: String(cu.role || existingUser?.role || 'guru_walikelas'),
+              kelasBinaan: String(cu.kelasBinaan ?? existingUser?.kelasBinaan ?? ''),
+              passHash: String(cu.passHash || existingUser?.passHash || ''),
+              updatedAt: Number(cu.updatedAt) || Date.now()
             };
+          }
+        });
+      }
+
+      if (cloud.deletedLogs && typeof cloud.deletedLogs === 'object') {
+        const cutoffDel = Date.now() - (90 * 24 * 60 * 60 * 1000);
+        Object.entries(cloud.deletedLogs).forEach(([k, ts]) => {
+          const numTs = Number(ts) || Date.now();
+          if (numTs >= cutoffDel) {
+            deletedRecords.logs[k] = Math.max(Number(deletedRecords.logs[k] || 0), numTs);
           }
         });
       }
@@ -5078,10 +5088,13 @@
       const logMap = new Map();
       logPresensi.forEach(l => {
         const key = `${l.id}|${l.waktu}|${l.status}`;
-        logMap.set(key, l);
+        if (!deletedRecords.logs[key]) {
+          logMap.set(key, l);
+        }
       });
       (cloud.logPresensi || []).forEach(cl => {
         const key = `${cl.id}|${cl.waktu}|${cl.status}`;
+        if (deletedRecords.logs[key]) return;
         const existingLog = logMap.get(key);
         if (existingLog && !cl.selfie && existingLog.selfie) {
           cl.selfie = existingLog.selfie;
@@ -5842,9 +5855,17 @@ function doPost(e) {
       if (guardGuruAccess('menghapus log presensi')) return;
       const ok = await showConfirm('Hapus Catatan Presensi', `Hapus log presensi ID ${id} pada ${waktu}?`);
       if (!ok) return;
-      logPresensi = logPresensi.filter(l => !(String(l.id) === String(id) && String(l.waktu) === String(waktu) && Number(l.timestamp || 0) === Number(ts || 0)));
+      const nowDel = Date.now();
+      logPresensi = logPresensi.filter(l => {
+        const isMatch = String(l.id) === String(id) && String(l.waktu) === String(waktu) && Number(l.timestamp || 0) === Number(ts || 0);
+        if (isMatch) {
+          const delKey = `${l.id}|${l.waktu}|${l.status}`;
+          deletedRecords.logs[delKey] = nowDel;
+        }
+        return !isMatch;
+      });
       await saveAllData();
-      await triggerAutoSync('syncLog', logPresensi);
+      await triggerAutoSync('syncLog', logPresensi, { deletedLogs: deletedRecords.logs });
       renderLogTable();
       renderRekapTable();
       renderAnalytics();
