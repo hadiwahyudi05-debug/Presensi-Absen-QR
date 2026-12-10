@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presensi-qr-enterprise-v9.9.0';
+const CACHE_NAME = 'presensi-qr-enterprise-v9.9.2';
 const CORE_ASSETS = [
   './',
   './index.html',
