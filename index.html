@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>">
-  <title>Presensi QR Enterprise v9.8.0 - Google Drive Media Sync, Photo ID Cards & Offline Kiosk</title>
+  <title>Presensi QR Enterprise v9.9.0 - Google Drive Media Sync, IFP Kiosk & Offline PWA</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
           onload="if(typeof renderAppIcons==='function')renderAppIcons()"
@@ -35,6 +35,37 @@
     @page {
       size: A4 portrait;
       margin: 8mm;
+    }
+    /* ADAPTIVE KIOSK LAYAR BESAR (IFP HISENSE / 4K / TV / PC / HP) */
+    body.kiosk-fullscreen-mode header {
+      padding-top: 0.25rem;
+      padding-bottom: 0.25rem;
+    }
+    body.kiosk-fullscreen-mode nav {
+      display: none !important;
+    }
+    body.kiosk-fullscreen-mode main {
+      max-width: 100% !important;
+      padding: 1rem 1.5rem !important;
+    }
+    body.kiosk-fullscreen-mode #qrReader {
+      min-height: 380px !important;
+    }
+    body.kiosk-fullscreen-mode #qrReader video {
+      max-height: 520px !important;
+    }
+    @media (min-width: 1536px) {
+      /* Optimasi Layar Besar PC Ultrawide & IFP Hisense 65"-86" */
+      html { font-size: 17px; }
+      body.kiosk-fullscreen-mode html,
+      body.kiosk-fullscreen-mode { font-size: 19px; }
+      body.kiosk-fullscreen-mode #qrReader { min-height: 460px !important; }
+      body.kiosk-fullscreen-mode #qrReader video { max-height: 600px !important; }
+    }
+    @media (max-width: 640px) {
+      /* Optimasi Layar HP Portrait */
+      #qrReader { min-height: 240px !important; }
+      #qrReader video { max-height: 310px !important; }
     }
     @media print {
       body * { visibility: hidden; }
@@ -156,13 +187,19 @@
           <div class="truncate">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <h1 id="headerSchoolName" class="font-extrabold text-slate-900 text-xs sm:text-base truncate">SMA NEGERI 1 NUSANTARA</h1>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700 rounded-full flex-shrink-0">v9.8.0</span>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700 rounded-full flex-shrink-0">v9.9.0</span>
+              <span id="deviceViewportBadge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 rounded-full flex-shrink-0" title="Deteksi Resolusi Layar Otomatis">PC / Desktop</span>
             </div>
             <p id="headerSchoolSub" class="text-[10px] sm:text-[11px] text-slate-500 truncate">Sistem Presensi QR Kriptografi & Google Drive Cloud</p>
           </div>
         </div>
 
         <div class="flex items-center gap-2 flex-shrink-0">
+          <button id="btnToggleKioskFullscreen" onclick="toggleKioskDisplayMode()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition" title="Sesuaikan tampilan layar penuh untuk IFP Hisense / Kiosk">
+            <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5"></i>
+            <span id="btnToggleKioskFullscreenText" class="hidden sm:inline">Mode Layar IFP</span>
+          </button>
+
           <button id="btnHeaderSyncQueue" onclick="manualFlushQueueAndPull()" class="px-2.5 sm:px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition" title="Kirim antrean presensi tertunda & sinkronkan dengan Cloud">
             <i data-lucide="cloud-upload" class="w-3.5 h-3.5"></i>
             <span id="btnHeaderSyncQueueText">Sync Cloud</span>
@@ -227,15 +264,15 @@
 
       <!-- TAB 1: SCANNER & LOG -->
       <section id="tab_scanner" class="tab-section space-y-6">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div id="scannerMainGrid" class="grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-12 gap-4 sm:gap-6 items-start">
           <!-- Scanner Card -->
-          <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-4">
+          <div id="scannerLeftCol" class="lg:col-span-5 2xl:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm space-y-4">
             <div class="flex items-center justify-between">
               <h2 class="font-extrabold text-slate-900 flex items-center gap-2 text-sm">
                 <i data-lucide="qr-code" class="w-4 h-4 text-indigo-600"></i> Pemindai Presensi QR
                 <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-700 text-[10px] font-mono font-bold">DRIVE MEDIA</span>
               </h2>
-              <span id="liveClock" class="font-mono text-xs font-bold px-2.5 py-1 rounded-lg bg-slate-900 text-emerald-400">00:00:00</span>
+              <span id="liveClock" class="font-mono text-xs sm:text-sm 2xl:text-lg font-extrabold px-2.5 sm:px-3 py-1 rounded-xl bg-slate-900 text-emerald-400">00:00:00</span>
             </div>
 
             <!-- Auto / Manual Sesi Selector -->
@@ -348,25 +385,25 @@
             </div>
 
             <!-- KARTU PREVIEW FOTO HASIL SCAN TERAKHIR -->
-            <div id="lastScanPhotoCard" class="hidden p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200 flex items-center gap-3 transition-all">
-              <div class="flex items-center gap-1.5 flex-shrink-0">
+            <div id="lastScanPhotoCard" class="hidden p-3.5 sm:p-4 2xl:p-5 rounded-2xl bg-emerald-50/95 border-2 border-emerald-300 flex items-center gap-3.5 sm:gap-4 transition-all shadow-sm">
+              <div class="flex items-center gap-2 flex-shrink-0">
                 <div class="relative">
-                  <img id="lastScanPhotoImg" src="" alt="Foto Kartu" class="w-14 h-20 object-cover rounded-xl border-2 border-white shadow-md bg-slate-200">
+                  <img id="lastScanPhotoImg" src="" alt="Foto Kartu" class="w-16 h-20 sm:w-20 sm:h-24 2xl:w-24 2xl:h-28 object-cover rounded-xl border-2 border-white shadow-md bg-slate-200">
                   <span class="absolute bottom-1 left-1 px-1 rounded bg-slate-900/75 text-[8px] font-bold text-white">KARTU</span>
                 </div>
                 <div id="lastScanSelfieWrap" class="hidden relative">
-                  <img id="lastScanSelfieImg" src="" alt="Selfie Live" class="w-14 h-20 object-cover rounded-xl border-2 border-indigo-400 shadow-md bg-slate-200">
+                  <img id="lastScanSelfieImg" src="" alt="Selfie Live" class="w-16 h-20 sm:w-20 sm:h-24 2xl:w-24 2xl:h-28 object-cover rounded-xl border-2 border-indigo-400 shadow-md bg-slate-200">
                   <span class="absolute bottom-1 left-1 px-1 rounded bg-indigo-600/90 text-[8px] font-bold text-white">DRIVE</span>
                 </div>
               </div>
-              <div class="min-w-0 flex-1 space-y-0.5">
+              <div class="min-w-0 flex-1 space-y-1">
                 <div class="flex flex-wrap items-center gap-1">
-                  <span id="lastScanStatusBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-emerald-600 text-white uppercase">HADIR</span>
-                  <span id="lastScanAntiTitipBadge" class="hidden inline-block px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-700 uppercase">ANTI-TITIP OK</span>
+                  <span id="lastScanStatusBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] 2xl:text-xs font-extrabold bg-emerald-600 text-white uppercase">HADIR</span>
+                  <span id="lastScanAntiTitipBadge" class="hidden inline-block px-1.5 py-0.5 rounded-md text-[9px] 2xl:text-[11px] font-extrabold bg-indigo-100 text-indigo-700 uppercase">ANTI-TITIP OK</span>
                 </div>
-                <h4 id="lastScanNama" class="font-extrabold text-slate-900 text-sm truncate">-</h4>
-                <p id="lastScanMeta" class="font-mono text-[11px] text-slate-600 truncate">NISN: - • Kelas: -</p>
-                <p id="lastScanTime" class="font-mono text-[10px] text-emerald-700 font-bold">00:00:00</p>
+                <h4 id="lastScanNama" class="font-extrabold text-slate-900 text-sm sm:text-base 2xl:text-xl truncate">-</h4>
+                <p id="lastScanMeta" class="font-mono text-[11px] 2xl:text-sm text-slate-600 truncate">NISN: - • Kelas: -</p>
+                <p id="lastScanTime" class="font-mono text-[10px] 2xl:text-xs text-emerald-700 font-bold">00:00:00</p>
               </div>
             </div>
 
@@ -426,7 +463,7 @@
           </div>
 
           <!-- Real-Time Log Table -->
-          <div class="lg:col-span-7 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm flex flex-col">
+          <div id="scannerRightCol" class="lg:col-span-7 2xl:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm flex flex-col">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div>
                 <h2 class="font-extrabold text-slate-900 text-sm">Log Presensi Real-Time</h2>
@@ -449,7 +486,7 @@
               </div>
             </div>
 
-            <div class="overflow-x-auto flex-1">
+            <div class="overflow-x-auto flex-1 max-h-[65vh] 2xl:max-h-[74vh] overflow-y-auto">
               <table class="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr class="bg-slate-50 border-y border-slate-200 text-slate-500 uppercase text-[10px]">
@@ -615,10 +652,11 @@
               <button onclick="openModalKetidakhadiran()" class="px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1.5">
                 <i data-lucide="user-x" class="w-3.5 h-3.5"></i> Input Izin / Sakit / Alpha
               </button>
-              <select id="rekapTypeFilter" onchange="renderRekapTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
+              <select id="rekapTypeFilter" onchange="onRekapTypeChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                 <option value="bulanan">Matriks Bulanan</option>
                 <option value="harian">Rekap Harian</option>
               </select>
+              <input type="date" id="rekapDatePicker" onchange="renderRekapTable()" class="hidden px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
               <input type="month" id="rekapMonthPicker" onchange="onRekapMonthChange()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
               <select id="rekapKelasFilter" onchange="renderRekapTable()" class="px-3 py-2 rounded-xl border border-slate-200 text-xs font-bold">
                 <option value="Semua">Semua Kelas</option>
@@ -731,29 +769,35 @@
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-              <div>
-                <label class="font-bold text-slate-600 block mb-1">Nama Sekolah</label>
-                <input type="text" id="profNamaSekolah" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-              </div>
-              <div>
-                <label class="font-bold text-slate-600 block mb-1">Kepala Sekolah</label>
-                <input type="text" id="profKepalaSekolah" class="w-full px-3 py-2 rounded-xl border border-slate-200">
-              </div>
               <div class="sm:col-span-2">
+                <label class="font-bold text-slate-600 block mb-1">Nama Sekolah / Instansi</label>
+                <input type="text" id="profNamaSekolah" placeholder="SMA NEGERI 1 NUSANTARA" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-bold">
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1">Nama Kepala Sekolah</label>
+                <input type="text" id="profKepalaSekolah" placeholder="Drs. H. Ahmad Fauzi, M.Pd" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+              </div>
+              <div>
                 <label class="font-bold text-slate-600 block mb-1">Alamat Sekolah</label>
-                <input type="text" id="profAlamat" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+                <input type="text" id="profAlamat" placeholder="Jl. Pendidikan No. 1" class="w-full px-3 py-2 rounded-xl border border-slate-200">
               </div>
               <div>
-                <label class="font-bold text-slate-600 block mb-1">Latitude Sekolah</label>
-                <input type="text" id="profLat" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+                <label class="font-bold text-slate-600 block mb-1">Latitude Sekolah (GPS)</label>
+                <input type="number" step="any" id="profLat" placeholder="-6.732100" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
               </div>
               <div>
-                <label class="font-bold text-slate-600 block mb-1">Longitude Sekolah</label>
-                <input type="text" id="profLng" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+                <label class="font-bold text-slate-600 block mb-1">Longitude Sekolah (GPS)</label>
+                <input type="number" step="any" id="profLng" placeholder="108.552100" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
               </div>
-              <div class="sm:col-span-2">
+              <div>
                 <label class="font-bold text-slate-600 block mb-1">Radius Maksimal Presensi (Meter)</label>
                 <input type="number" id="profMaxRadius" class="w-full px-3 py-2 rounded-xl border border-slate-200 font-mono">
+              </div>
+              <div>
+                <label class="font-bold text-slate-600 block mb-1">Titik GPS Cepat</label>
+                <button type="button" onclick="ambilKoordinatSaatIni()" class="w-full py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Gunakan Lokasi GPS Sekarang
+                </button>
               </div>
             </div>
             <button onclick="simpanProfilSekolah()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs">Simpan Profil & Geofencing</button>
@@ -852,6 +896,9 @@
             </div>
             <div class="flex flex-wrap gap-2">
               <button onclick="saveGoogleConfig()" class="px-3.5 py-2 bg-indigo-600 text-white rounded-xl text-xs font-bold">Simpan Konfigurasi</button>
+              <button onclick="copyShareableIfpLink()" class="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-600 text-white rounded-xl text-xs font-bold flex items-center gap-1" title="Link langsung Mode Layar Besar IFP Hisense (Fullscreen)">
+                <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5"></i> Salin Link Layar IFP Hisense
+              </button>
               <button onclick="copyShareableKioskLink()" class="px-3.5 py-2 bg-teal-600 hover:bg-teal-500 text-white rounded-xl text-xs font-bold flex items-center gap-1" title="Langsung membuka Mode Presensi Umum tanpa halaman login">
                 <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5"></i> Salin Link Kiosk Umum
               </button>
@@ -1954,6 +2001,7 @@
     let currentSessionUser = null;
     let html5QrCodeInstance = null;
     let isScannerRunning = false;
+    let isTorchOn = false;
     let currentManualSesi = null;
     let tempUploadFotoSiswa = '';
     let tempUploadFotoGuru = '';
@@ -2077,10 +2125,75 @@
         const savedSess = sessionStorage.getItem(SESSION_STORAGE_KEY);
         if (savedSess) {
           currentSessionUser = JSON.parse(savedSess);
-        } else if (mode === 'kiosk') {
+        } else if (mode === 'kiosk' || mode === 'ifp') {
           currentSessionUser = { username: 'kiosk_umum', name: 'Kiosk Umum • Scan QR', role: 'public_kiosk', kelasBinaan: '' };
         }
+        if (mode === 'ifp') {
+          setTimeout(() => enableKioskDisplayMode(true), 150);
+        }
       } catch (e) {}
+    }
+
+    // --- DETEKSI RESOLUSI OTOMATIS (HP / PC / IFP HISENSE LAYAR BESAR) ---
+    function detectAndApplyResponsiveViewport() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const badge = document.getElementById('deviceViewportBadge');
+      const leftCol = document.getElementById('scannerLeftCol');
+      const rightCol = document.getElementById('scannerRightCol');
+      const isKiosk = document.body.classList.contains('kiosk-fullscreen-mode');
+
+      if (badge) {
+        if (w >= 1600 || isKiosk) {
+          badge.innerText = `IFP / Layar Besar (${w}×${h})`;
+          badge.className = 'hidden md:inline-flex items-center gap-1 px-2.5 py-0.5 text-[10px] font-extrabold bg-indigo-100 text-indigo-800 border border-indigo-200 rounded-full flex-shrink-0';
+        } else if (w >= 1024) {
+          badge.innerText = `PC / Laptop (${w}×${h})`;
+          badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 rounded-full flex-shrink-0';
+        } else if (w >= 640) {
+          badge.innerText = `Tablet (${w}×${h})`;
+          badge.className = 'hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold bg-sky-100 text-sky-700 border border-sky-200 rounded-full flex-shrink-0';
+        } else {
+          badge.innerText = 'HP Mobile';
+        }
+      }
+
+      if (leftCol && rightCol) {
+        if (isKiosk && w >= 1024) {
+          leftCol.className = 'lg:col-span-6 2xl:col-span-6 bg-white rounded-3xl border border-slate-200 p-5 2xl:p-7 shadow-md space-y-4';
+          rightCol.className = 'lg:col-span-6 2xl:col-span-6 bg-white rounded-3xl border border-slate-200 p-5 2xl:p-7 shadow-md flex flex-col';
+        } else {
+          leftCol.className = 'lg:col-span-5 2xl:col-span-5 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm space-y-4';
+          rightCol.className = 'lg:col-span-7 2xl:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm flex flex-col';
+        }
+      }
+    }
+
+    function enableKioskDisplayMode(active) {
+      document.body.classList.toggle('kiosk-fullscreen-mode', active);
+      const btn = document.getElementById('btnToggleKioskFullscreen');
+      const txt = document.getElementById('btnToggleKioskFullscreenText');
+      if (btn && txt) {
+        if (active) {
+          txt.innerText = 'Keluar Layar IFP';
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition';
+        } else {
+          txt.innerText = 'Mode Layar IFP';
+          btn.className = 'px-2.5 sm:px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold flex items-center gap-1.5 transition';
+        }
+      }
+      if (active) switchTab('scanner');
+      detectAndApplyResponsiveViewport();
+    }
+
+    function toggleKioskDisplayMode() {
+      const nextState = !document.body.classList.contains('kiosk-fullscreen-mode');
+      enableKioskDisplayMode(nextState);
+      if (nextState && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else if (!nextState && document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
     }
 
     function recordAudit(action, detail) {
@@ -2570,6 +2683,15 @@
         document.getElementById('lastScanMeta').innerText = siswa ? `NISN: ${siswa.nisn} • Kelas: ${siswa.kelas}` : `NIP: ${guru.nip} • ${guru.mapel}`;
         document.getElementById('lastScanTime').innerText = `${waktuStr} • ${statusLabel}`;
         document.getElementById('lastScanStatusBadge').innerText = statusLabel;
+        const antiBadge = document.getElementById('lastScanAntiTitipBadge');
+        if (antiBadge) {
+          const isFlagged = /INDIKASI TITIP|Luar Radius|GPS Tidak/i.test(gpsInfo);
+          antiBadge.classList.remove('hidden');
+          antiBadge.innerText = isFlagged ? 'PERLU AUDIT' : 'ANTI-TITIP OK';
+          antiBadge.className = isFlagged
+            ? 'inline-block px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-rose-100 text-rose-700 uppercase'
+            : 'inline-block px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-700 uppercase';
+        }
         const selfieWrap = document.getElementById('lastScanSelfieWrap');
         if (selfieData && selfieWrap) {
           selfieWrap.classList.remove('hidden');
@@ -2577,6 +2699,12 @@
         } else if (selfieWrap) {
           selfieWrap.classList.add('hidden');
         }
+      }
+
+      const flashEl = document.getElementById('scanFlashOverlay');
+      if (flashEl) {
+        flashEl.className = 'pointer-events-none absolute inset-0 bg-emerald-400/35 opacity-100 transition-opacity duration-200 z-20';
+        setTimeout(() => { flashEl.classList.replace('opacity-100', 'opacity-0'); }, 220);
       }
 
       speakNotification(`Terima kasih, ${subject.nama}, ${statusLabel}`);
@@ -2681,16 +2809,78 @@
         );
 
         isScannerRunning = true;
+        isTorchOn = false;
         if (placeholder) placeholder.classList.add('hidden');
         if (frame) frame.classList.remove('hidden');
         if (dot) dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
         if (stTxt) stTxt.innerText = 'Kamera Aktif • Memindai';
         document.getElementById('btnStartCamera').disabled = true;
         document.getElementById('btnStopCamera').disabled = false;
+        setupCameraHardwareControls();
         refreshCameraDevices(false);
       } catch (err) {
         showAlert('Gagal Membuka Kamera', 'Pastikan website diakses melalui HTTPS dan Anda telah mengizinkan akses kamera pada browser.');
       }
+    }
+
+    function setupCameraHardwareControls() {
+      try {
+        const video = document.querySelector('#qrReader video');
+        const stream = video && video.srcObject;
+        const track = stream && stream.getVideoTracks ? stream.getVideoTracks()[0] : null;
+        if (!track || typeof track.getCapabilities !== 'function') return;
+        const caps = track.getCapabilities();
+
+        const torchBtn = document.getElementById('btnToggleTorch');
+        if (torchBtn) {
+          torchBtn.classList.toggle('hidden', !caps.torch);
+          const torchTxt = document.getElementById('torchBtnText');
+          if (torchTxt) torchTxt.innerText = 'Senter';
+        }
+
+        const zoomBar = document.getElementById('cameraZoomBar');
+        const zoomSlider = document.getElementById('cameraZoomSlider');
+        const zoomVal = document.getElementById('cameraZoomValue');
+        if (zoomBar && zoomSlider && caps.zoom) {
+          zoomBar.classList.remove('hidden');
+          zoomSlider.min = caps.zoom.min || 1;
+          zoomSlider.max = Math.min(4, caps.zoom.max || 3);
+          zoomSlider.step = caps.zoom.step || 0.1;
+          zoomSlider.value = caps.zoom.min || 1;
+          if (zoomVal) zoomVal.innerText = `${Number(zoomSlider.value).toFixed(1)}x`;
+        }
+      } catch (e) {}
+    }
+
+    async function toggleCameraTorch() {
+      try {
+        const video = document.querySelector('#qrReader video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        if (!track) return;
+        isTorchOn = !isTorchOn;
+        await track.applyConstraints({ advanced: [{ torch: isTorchOn }] });
+        const torchTxt = document.getElementById('torchBtnText');
+        const torchBtn = document.getElementById('btnToggleTorch');
+        if (torchTxt) torchTxt.innerText = isTorchOn ? 'Senter ON' : 'Senter';
+        if (torchBtn) {
+          torchBtn.classList.toggle('bg-amber-500', isTorchOn);
+          torchBtn.classList.toggle('bg-slate-900/85', !isTorchOn);
+        }
+      } catch (e) {
+        showAlert('Senter Tidak Didukung', 'Lensa kamera yang dipilih tidak mendukung lampu flash/senter.');
+      }
+    }
+
+    async function onCameraZoomChange(val) {
+      const zoomVal = document.getElementById('cameraZoomValue');
+      if (zoomVal) zoomVal.innerText = `${Number(val).toFixed(1)}x`;
+      try {
+        const video = document.querySelector('#qrReader video');
+        const track = video?.srcObject?.getVideoTracks?.()[0];
+        if (track) {
+          await track.applyConstraints({ advanced: [{ zoom: Number(val) }] });
+        }
+      } catch (e) {}
     }
 
     async function stopQrScanner() {
@@ -2699,8 +2889,11 @@
         await html5QrCodeInstance.stop();
       } catch (e) {}
       isScannerRunning = false;
+      isTorchOn = false;
       document.getElementById('cameraPlaceholder')?.classList.remove('hidden');
       document.getElementById('visualScanFrame')?.classList.add('hidden');
+      document.getElementById('btnToggleTorch')?.classList.add('hidden');
+      document.getElementById('cameraZoomBar')?.classList.add('hidden');
       const dot = document.getElementById('cameraStatusDot');
       const stTxt = document.getElementById('cameraStatusText');
       if (dot) dot.className = 'w-2 h-2 rounded-full bg-slate-500';
@@ -3105,15 +3298,25 @@
       renderRekapTable();
     }
 
+    function onRekapTypeChange() {
+      const mode = document.getElementById('rekapTypeFilter')?.value || 'bulanan';
+      const datePicker = document.getElementById('rekapDatePicker');
+      const monthPicker = document.getElementById('rekapMonthPicker');
+      if (datePicker) {
+        if (!datePicker.value) datePicker.value = getTodayIsoDate();
+        datePicker.classList.toggle('hidden', mode !== 'harian');
+      }
+      if (monthPicker) monthPicker.classList.toggle('hidden', mode === 'harian');
+      renderRekapTable();
+    }
+
     function renderRekapTable() {
       populateKelasFilters();
+      const mode = document.getElementById('rekapTypeFilter')?.value || 'bulanan';
       const monthPicker = document.getElementById('rekapMonthPicker');
-      if (monthPicker && !monthPicker.value) {
-        monthPicker.value = getTodayIsoDate().slice(0, 7);
-      }
-      const ym = monthPicker?.value || getTodayIsoDate().slice(0, 7);
-      const [yearStr, monthStr] = ym.split('-');
-      const daysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+      const datePicker = document.getElementById('rekapDatePicker');
+      if (monthPicker && !monthPicker.value) monthPicker.value = getTodayIsoDate().slice(0, 7);
+      if (datePicker && !datePicker.value) datePicker.value = getTodayIsoDate();
 
       const kls = document.getElementById('rekapKelasFilter')?.value || 'Semua';
       const q = (document.getElementById('rekapSearchSiswa')?.value || '').toLowerCase();
@@ -3121,16 +3324,47 @@
 
       const hdr = document.getElementById('rekapPeriodHeader');
       const cnt = document.getElementById('rekapCountLabel');
-      if (hdr) hdr.innerText = `MATRIKS PRESENSI BULANAN (${ym})`;
-      if (cnt) cnt.innerText = `Total: ${list.length} Siswa`;
-
       const thead = document.getElementById('rekapTableHead');
       const tbody = document.getElementById('tableRekapBody');
       if (!thead || !tbody) return;
 
+      if (mode === 'harian') {
+        const targetDate = datePicker?.value || getTodayIsoDate();
+        if (hdr) hdr.innerText = `REKAP PRESENSI HARIAN (${targetDate})`;
+        if (cnt) cnt.innerText = `Total: ${list.length} Siswa`;
+        thead.innerHTML = `<tr><th class="p-2.5">NISN</th><th class="p-2.5">Nama Siswa</th><th class="p-2.5">Kelas</th><th class="p-2.5">Jam Masuk</th><th class="p-2.5">Jam Siang</th><th class="p-2.5">Jam Pulang</th><th class="p-2.5">Status Hari Ini</th></tr>`;
+        tbody.innerHTML = list.map(s => {
+          const logsDay = logPresensi.filter(l => String(l.id) === String(s.nisn) && getLogIsoDate(l) === targetDate);
+          const masuk = logsDay.find(l => /Jam Masuk/i.test(l.status || ''));
+          const siang = logsDay.find(l => /Jam Siang/i.test(l.status || ''));
+          const pulang = logsDay.find(l => /Jam Pulang/i.test(l.status || ''));
+          const statusUtama = logsDay.length > 0 ? logsDay[0].status : 'Belum Presensi';
+          const badgeCls = logsDay.length === 0 ? 'bg-slate-100 text-slate-500' : (/^(Izin|Sakit|Alpha)/i.test(statusUtama) ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-700');
+          return `<tr class="border-b border-slate-100 hover:bg-slate-50">
+            <td class="p-2.5 font-mono text-indigo-700 font-bold">${escapeHtml(s.nisn)}</td>
+            <td class="p-2.5 font-bold text-slate-800">${escapeHtml(s.nama)}</td>
+            <td class="p-2.5 text-slate-500">${escapeHtml(s.kelas)}</td>
+            <td class="p-2.5 font-mono text-[11px]">${masuk ? escapeHtml((masuk.waktu || '').slice(11)) : '-'}</td>
+            <td class="p-2.5 font-mono text-[11px]">${siang ? escapeHtml((siang.waktu || '').slice(11)) : '-'}</td>
+            <td class="p-2.5 font-mono text-[11px]">${pulang ? escapeHtml((pulang.waktu || '').slice(11)) : '-'}</td>
+            <td class="p-2.5"><span class="px-2 py-0.5 rounded-lg text-[10px] font-bold ${badgeCls}">${escapeHtml(statusUtama)}</span></td>
+          </tr>`;
+        }).join('');
+        return;
+      }
+
+      const ym = monthPicker?.value || getTodayIsoDate().slice(0, 7);
+      const [yearStr, monthStr] = ym.split('-');
+      const daysInMonth = new Date(Number(yearStr), Number(monthStr), 0).getDate();
+
+      if (hdr) hdr.innerText = `MATRIKS PRESENSI BULANAN (${ym})`;
+      if (cnt) cnt.innerText = `Total: ${list.length} Siswa`;
+
       let dayCols = '';
       for (let d = 1; d <= daysInMonth; d++) {
-        dayCols += `<th class="p-1.5 text-center border-x border-slate-200 min-w-[24px]">${d}</th>`;
+        const dt = new Date(Number(yearStr), Number(monthStr) - 1, d);
+        const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
+        dayCols += `<th class="p-1.5 text-center border-x border-slate-200 min-w-[24px] ${isWeekend ? 'bg-rose-50/70 text-rose-600' : ''}">${d}</th>`;
       }
       thead.innerHTML = `<tr><th class="p-2.5 sticky left-0 bg-slate-50">Nama Siswa</th><th class="p-2.5">Kelas</th>${dayCols}<th class="p-2.5 text-center">H</th><th class="p-2.5 text-center">T</th><th class="p-2.5 text-center">I/S/A</th></tr>`;
 
@@ -3139,9 +3373,12 @@
         let hCount = 0, tCount = 0, isaCount = 0;
         for (let d = 1; d <= daysInMonth; d++) {
           const iso = `${ym}-${String(d).padStart(2, '0')}`;
+          const dt = new Date(Number(yearStr), Number(monthStr) - 1, d);
+          const isWeekend = dt.getDay() === 0 || dt.getDay() === 6;
+          const isLibur = agendaData.some(a => a.tanggal === iso && a.kategori === 'libur');
           const logsDay = logPresensi.filter(l => String(l.id) === String(s.nisn) && getLogIsoDate(l) === iso);
-          let mark = '';
-          let cls = 'text-slate-300';
+          let mark = (isWeekend || isLibur) ? '-' : '';
+          let cls = (isWeekend || isLibur) ? 'bg-rose-50/50 text-rose-400' : 'text-slate-300';
           if (logsDay.length > 0) {
             const st = logsDay[0].status || '';
             if (/^Izin/i.test(st)) { mark = 'I'; cls = 'bg-sky-50 text-sky-600 font-bold'; isaCount++; }
@@ -3266,6 +3503,30 @@
       }
 
       if (typeof Chart !== 'undefined') {
+        const ctxBar = document.getElementById('chartKehadiran');
+        if (ctxBar) {
+          if (chartKehadiranInst) chartKehadiranInst.destroy();
+          const last7Dates = [];
+          for (let i = 6; i >= 0; i--) {
+            const d = new Date();
+            d.setDate(d.getDate() - i);
+            last7Dates.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+          }
+          const hadirSeries = last7Dates.map(dt => logPresensi.filter(l => getLogIsoDate(l) === dt && /^Hadir/i.test(l.status || '')).length);
+          const telatSeries = last7Dates.map(dt => logPresensi.filter(l => getLogIsoDate(l) === dt && /^Terlambat/i.test(l.status || '')).length);
+          chartKehadiranInst = new Chart(ctxBar, {
+            type: 'bar',
+            data: {
+              labels: last7Dates.map(dt => dt.slice(5)),
+              datasets: [
+                { label: 'Hadir', data: hadirSeries, backgroundColor: '#10b981', borderRadius: 6 },
+                { label: 'Terlambat', data: telatSeries, backgroundColor: '#f59e0b', borderRadius: 6 }
+              ]
+            },
+            options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+          });
+        }
+
         const ctxPie = document.getElementById('chartPieStatus');
         if (ctxPie) {
           if (chartPieStatusInst) chartPieStatusInst.destroy();
@@ -3299,6 +3560,7 @@
       document.getElementById('setSiangEnd').value = sesiSettings.siangEnd;
       document.getElementById('setPulangStart').value = sesiSettings.pulangStart;
       document.getElementById('setPulangEnd').value = sesiSettings.pulangEnd;
+      updateJadwalDisplayLabels();
 
       document.getElementById('gsheetUrl').value = appConfig.gsheetUrl || '';
       document.getElementById('apiSecurityToken').value = appConfig.apiToken || '';
@@ -3314,6 +3576,57 @@
       document.getElementById('setAntiTitipFlagAnomaly').checked = at.flagAnomaly;
 
       renderUsersTable();
+      renderResetRequestsTable();
+    }
+
+    function updateJadwalDisplayLabels() {
+      const m = document.getElementById('dispJamMasuk');
+      const s = document.getElementById('dispJamSiang');
+      const p = document.getElementById('dispJamPulang');
+      if (m) m.innerText = `${sesiSettings.masukStart} - ${sesiSettings.masukEnd}`;
+      if (s) s.innerText = `${sesiSettings.siangStart} - ${sesiSettings.siangEnd}`;
+      if (p) p.innerText = `${sesiSettings.pulangStart} - ${sesiSettings.pulangEnd}`;
+    }
+
+    function ambilKoordinatSaatIni() {
+      if (!('geolocation' in navigator)) {
+        return showAlert('GPS Tidak Didukung', 'Perangkat atau browser ini tidak mendukung Geolocation.');
+      }
+      navigator.geolocation.getCurrentPosition(
+        (pos) => {
+          document.getElementById('profLat').value = pos.coords.latitude.toFixed(6);
+          document.getElementById('profLng').value = pos.coords.longitude.toFixed(6);
+          showAlert('Koordinat Dikunci', `Titik sekolah berhasil diisi (${pos.coords.latitude.toFixed(6)}, ${pos.coords.longitude.toFixed(6)}). Jangan lupa klik Simpan Profil & Geofencing.`);
+        },
+        () => showAlert('Gagal Mengambil GPS', 'Pastikan izin lokasi browser aktif dan berada di ruang terbuka.'),
+        { enableHighAccuracy: true, timeout: 12000 }
+      );
+    }
+
+    function renderResetRequestsTable() {
+      const tbody = document.getElementById('tableResetRequestsBody');
+      if (!tbody) return;
+      if (!passwordResetRequests || passwordResetRequests.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="4" class="p-3 text-center text-slate-400">Tidak ada permintaan reset password.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = passwordResetRequests.map((req, idx) => `
+        <tr class="border-b border-slate-100">
+          <td class="p-3 font-mono text-[11px]">${escapeHtml(req.waktu)}</td>
+          <td class="p-3 font-bold text-indigo-700">${escapeHtml(req.username)}</td>
+          <td class="p-3"><span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(req.status)}</span></td>
+          <td class="p-3 text-center space-x-1">
+            <button type="button" onclick="openModalEditPassword('${escapeHtml(req.username)}')" class="px-2 py-1 bg-indigo-600 text-white rounded-lg font-bold text-[10px]">Atur Ulang</button>
+            <button type="button" onclick="hapusResetRequest(${idx})" class="px-2 py-1 bg-slate-100 text-slate-600 rounded-lg font-bold text-[10px]">Selesai</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function hapusResetRequest(idx) {
+      passwordResetRequests.splice(idx, 1);
+      saveAllData();
+      renderResetRequestsTable();
     }
 
     function previewUploadLogo(event) {
@@ -3534,6 +3847,13 @@
       const url = `${base}?mode=kiosk&gsheet=${encodeURIComponent(appConfig.gsheetUrl || '')}&scanToken=${encodeURIComponent(appConfig.scanToken || '')}`;
       navigator.clipboard?.writeText(url);
       showAlert('Link Kiosk Disalin', 'Tautan Mode Presensi Umum (Kiosk) telah disalin ke clipboard.');
+    }
+
+    function copyShareableIfpLink() {
+      const base = window.location.origin + window.location.pathname;
+      const url = `${base}?mode=ifp&gsheet=${encodeURIComponent(appConfig.gsheetUrl || '')}&scanToken=${encodeURIComponent(appConfig.scanToken || '')}`;
+      navigator.clipboard?.writeText(url);
+      showAlert('Link Layar IFP Hisense Disalin', 'Tautan Mode Layar Besar IFP Hisense (?mode=ifp) telah disalin. Buka tautan ini di browser Chrome layar IFP untuk tampilan layar penuh otomatis.');
     }
 
     function copyShareableScanLink() {
@@ -3819,6 +4139,8 @@
       loadAllData();
       applyAuthUIState();
       renderAllViews();
+      detectAndApplyResponsiveViewport();
+      window.addEventListener('resize', detectAndApplyResponsiveViewport);
       startLiveClock();
       initGeolocationWatcher();
       refreshCameraDevices(false);
