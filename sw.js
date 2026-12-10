@@ -1,4 +1,4 @@
-const CACHE_NAME = 'presensi-qr-enterprise-v9.8.0';
+const CACHE_NAME = 'presensi-qr-enterprise-v9.9.0';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -30,10 +30,18 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   if (req.url.includes('script.google.com') || req.url.includes('script.googleusercontent.com')) return;
 
+  const isCdnAsset =
+    req.url.includes('cdn.tailwindcss.com') ||
+    req.url.includes('cdn.jsdelivr.net') ||
+    req.url.includes('unpkg.com') ||
+    req.url.includes('cdnjs.cloudflare.com') ||
+    req.url.includes('fonts.googleapis.com') ||
+    req.url.includes('fonts.gstatic.com');
+
   event.respondWith(
     fetch(req)
       .then((res) => {
-        if (res && res.status === 200 && res.type === 'basic') {
+        if (res && (res.status === 200 || res.type === 'opaque') && (res.type === 'basic' || isCdnAsset)) {
           const copy = res.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(req, copy));
         }
