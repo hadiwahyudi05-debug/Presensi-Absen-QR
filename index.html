@@ -8,7 +8,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='%234f46e5'/><path d='M20 22h10v10H20zm14 0h10v10H34zM20 36h10v10H20zm18 0h6v6h-6zm-4 6h4v4h-4zm6 0h4v4h-4z' fill='white'/></svg>">
-  <title>Presensi QR Enterprise v9.9.1 - Google Drive Media Sync, IFP Kiosk & Portal Siswa</title>
+  <title>Presensi QR Enterprise v9.9.2 - Google Drive Media Sync, IFP Kiosk & Portal Siswa</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js"
           onload="if(typeof renderAppIcons==='function')renderAppIcons()"
@@ -22,7 +22,7 @@
           onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/crypto-js@4.1.1/crypto-js.min.js'"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"
-          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'"></script>
+          onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf@2.5.1/jspdf.umd.min.js'"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"
           onerror="this.onerror=null;this.src='https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/jspdf.plugin.autotable.min.js'"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -136,7 +136,7 @@
           <i data-lucide="shield-check" class="w-7 h-7 sm:w-8 sm:h-8"></i>
         </div>
         <h1 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight">Presensi QR Enterprise</h1>
-        <p class="text-[11px] sm:text-xs text-slate-400 mt-1 font-mono">PRODUCTION v9.9.1 • GOOGLE DRIVE & SHEETS SYNC</p>
+        <p class="text-[11px] sm:text-xs text-slate-400 mt-1 font-mono">PRODUCTION v9.9.2 • GOOGLE DRIVE & SHEETS SYNC</p>
       </div>
 
       <div id="loginLockoutMsg" class="hidden mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold text-center"></div>
@@ -178,7 +178,6 @@
 
   <!-- FULL-SCREEN STANDALONE PORTAL MANDIRI CEK KEHADIRAN SISWA & ORANG TUA (DI LUAR LOGIN) -->
   <div id="portalFullScreenView" class="hidden fixed inset-0 z-[68] bg-slate-100 overflow-y-auto flex flex-col">
-    <!-- Top Header Portal -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-20 shadow-sm">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3 min-w-0">
@@ -195,9 +194,7 @@
       </div>
     </header>
 
-    <!-- Main Container Portal -->
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 space-y-5">
-      <!-- Form Pencarian NISN -->
       <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm space-y-4">
         <div class="flex items-start gap-3">
           <div class="w-10 h-10 rounded-2xl bg-sky-100 text-sky-700 flex items-center justify-center flex-shrink-0">
@@ -228,9 +225,7 @@
         <div id="portalStatusBox" class="hidden p-3.5 rounded-2xl text-xs font-semibold text-center"></div>
       </div>
 
-      <!-- Hasil Laporan Kehadiran -->
       <div id="portalResultContainer" class="hidden space-y-5">
-        <!-- Kartu Profil Siswa -->
         <div class="bg-white rounded-3xl border border-slate-200 p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
           <div class="flex items-center gap-4 w-full sm:w-auto">
             <img id="portalSiswaFoto" src="" alt="Foto Siswa" class="w-20 h-24 object-cover rounded-2xl border-2 border-sky-200 shadow-sm bg-slate-100 flex-shrink-0">
@@ -246,7 +241,6 @@
           </div>
         </div>
 
-        <!-- Ringkasan Statistik 4 Kartu -->
         <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
           <div class="p-4 rounded-3xl bg-white border border-emerald-200 shadow-sm">
             <span class="text-[11px] font-bold text-emerald-700 uppercase block">Hadir</span>
@@ -266,7 +260,6 @@
           </div>
         </div>
 
-        <!-- Kalender & Rincian Log -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
           <div class="lg:col-span-5 bg-white rounded-3xl border border-slate-200 p-5 shadow-sm space-y-3">
             <div class="flex items-center justify-between">
@@ -315,7 +308,7 @@
           <div class="truncate">
             <div class="flex items-center gap-1.5 sm:gap-2">
               <h1 id="headerSchoolName" class="font-extrabold text-slate-900 text-xs sm:text-base truncate">SMA NEGERI 1 NUSANTARA</h1>
-              <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700 rounded-full flex-shrink-0">v9.9.1</span>
+              <span class="px-2 py-0.5 text-[10px] font-bold bg-indigo-100 text-indigo-700 rounded-full flex-shrink-0">v9.9.2</span>
               <span id="deviceViewportBadge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-extrabold bg-slate-100 text-slate-700 border border-slate-200 rounded-full flex-shrink-0" title="Deteksi Resolusi Layar Otomatis">PC / Desktop</span>
             </div>
             <p id="headerSchoolSub" class="text-[10px] sm:text-[11px] text-slate-500 truncate">Sistem Presensi QR Kriptografi & Google Drive Cloud</p>
@@ -395,7 +388,7 @@
     <!-- CONTENT CONTAINER -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
-      <!-- BILAH AKSES CEPAT (IFP HISENSE / KIOSK / BARCODE GUN / PORTAL) -->
+      <!-- BILAH AKSES CEPAT -->
       <div id="quickAccessToolbar" class="bg-white rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
         <div class="flex items-center gap-2 text-xs font-extrabold text-slate-700">
           <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
@@ -468,6 +461,145 @@
                 <button type="button" id="btnLockCurrentRadius" onclick="lockRadiusAtCurrentPosition()" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition shadow-sm" title="Kunci titik koordinat & radius GPS saat ini sebagai pusat presensi">
                   Kunci Titik Ini
                 </button>
+              </div>
+            </div>
+
+            <div id="titipWarning" class="hidden p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold flex items-center gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0"></i>
+              <span>Peringatan: Lokasi berada di luar radius sekolah atau GPS tidak tervalidasi!</span>
+            </div>
+
+            <!-- Camera Selector & Controls -->
+            <div class="space-y-2">
+              <div class="flex items-center gap-1.5">
+                <select id="cameraSelect" onchange="onCameraSelectChange()" class="flex-1 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700">
+                  <option value="environment">Kamera Belakang (Otomatis)</option>
+                  <option value="user">Kamera Depan / Selfie</option>
+                </select>
+                <button type="button" onclick="refreshCameraDevices(true)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600" title="Segarkan Daftar Kamera">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="relative bg-slate-950 rounded-2xl overflow-hidden border border-slate-800 min-h-[260px] flex items-center justify-center">
+                <div id="qrReader"></div>
+                <div id="scanFlashOverlay" class="pointer-events-none absolute inset-0 bg-emerald-400/35 opacity-0 transition-opacity duration-200 z-20"></div>
+                <div id="cameraPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-4 text-slate-400 space-y-2">
+                  <i data-lucide="camera" class="w-10 h-10 text-indigo-400"></i>
+                  <p class="text-xs font-bold text-white">Kamera Pemindai Siap</p>
+                  <p class="text-[11px] text-slate-400">Tekan tombol <strong>Aktifkan</strong> di bawah untuk memindai QR kartu</p>
+                </div>
+                <div id="visualScanFrame" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-10">
+                  <div class="w-52 h-52 border-2 border-emerald-400 rounded-2xl shadow-[0_0_0_9999px_rgba(2,6,23,0.45)]"></div>
+                </div>
+                <div class="absolute top-2.5 left-2.5 z-20 flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-950/80 text-[10px] font-bold text-white">
+                  <span id="cameraStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                  <span id="cameraStatusText">Kamera Standby</span>
+                </div>
+                <button type="button" id="btnToggleTorch" onclick="toggleCameraTorch()" class="hidden absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-slate-900/85 text-white text-[10px] font-bold flex items-center gap-1">
+                  <i data-lucide="flashlight" class="w-3 h-3"></i>
+                  <span id="torchBtnText">Senter</span>
+                </button>
+              </div>
+
+              <div id="cameraZoomBar" class="hidden flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+                <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-slate-500"></i>
+                <input type="range" id="cameraZoomSlider" min="1" max="3" step="0.1" value="1" oninput="onCameraZoomChange(this.value)" class="flex-1">
+                <span id="cameraZoomValue" class="font-mono text-[11px] font-bold text-slate-700">1.0x</span>
+              </div>
+
+              <div class="grid grid-cols-12 gap-2">
+                <button type="button" id="btnStartCamera" onclick="startQrScanner()" class="col-span-5 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
+                  <i data-lucide="play" class="w-3.5 h-3.5"></i> Aktifkan
+                </button>
+                <button type="button" id="btnStopCamera" disabled onclick="stopQrScanner()" class="col-span-4 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="square" class="w-3.5 h-3.5"></i> Hentikan
+                </button>
+                <label id="btnGalleryScanLabel" class="col-span-3 py-2.5 px-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition">
+                  <i data-lucide="image" class="w-3.5 h-3.5"></i> Galeri
+                  <input type="file" accept="image/*" onchange="scanQrFromImageFile(event)" class="hidden">
+                </label>
+              </div>
+            </div>
+
+            <!-- Last Scanned Preview Card -->
+            <div id="lastScanPhotoCard" class="hidden p-3 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3 min-w-0">
+                <img id="lastScanPhotoImg" src="" alt="Foto" class="w-12 h-14 object-cover rounded-xl border border-emerald-300 bg-white flex-shrink-0">
+                <div class="min-w-0 space-y-0.5">
+                  <div class="flex flex-wrap items-center gap-1">
+                    <span id="lastScanStatusBadge" class="inline-block px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-emerald-600 text-white uppercase">HADIR</span>
+                    <span id="lastScanAntiTitipBadge" class="hidden inline-block px-1.5 py-0.5 rounded-md text-[9px] font-extrabold bg-indigo-100 text-indigo-700 uppercase">ANTI-TITIP OK</span>
+                  </div>
+                  <p id="lastScanNama" class="font-extrabold text-slate-900 text-xs truncate">-</p>
+                  <p id="lastScanMeta" class="font-mono text-[10px] text-slate-600 truncate">-</p>
+                  <p id="lastScanTime" class="font-mono text-[10px] text-emerald-700 font-bold truncate">-</p>
+                </div>
+              </div>
+              <div id="lastScanSelfieWrap" class="hidden flex-shrink-0 text-center">
+                <img id="lastScanSelfieImg" src="" alt="Selfie" class="w-12 h-12 object-cover rounded-xl border border-indigo-300">
+                <span class="text-[9px] font-bold text-indigo-700 block mt-0.5">Selfie</span>
+              </div>
+            </div>
+
+            <!-- Manual / Barcode Gun Input -->
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between text-[11px]">
+                <span class="font-bold text-slate-600">Input Manual / Barcode Gun</span>
+                <div class="flex items-center gap-3">
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="toggleStrictGps" class="rounded text-indigo-600"> Wajib GPS
+                  </label>
+                  <label class="inline-flex items-center gap-1 font-bold text-slate-600 cursor-pointer">
+                    <input type="checkbox" id="toggleVoiceNotif" checked class="rounded text-indigo-600"> Suara
+                  </label>
+                </div>
+              </div>
+              <form onsubmit="handleManualScan(event)" class="flex gap-2">
+                <input type="text" id="manualScanInput" placeholder="Scan Barcode Gun atau ketik NISN/NIP..." class="flex-1 px-3 py-2 rounded-xl border border-slate-200 font-mono text-xs focus:border-indigo-500 focus:outline-none">
+                <button type="submit" class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs">Catat</button>
+              </form>
+
+              <div id="wrapToggleSusulan" class="pt-1">
+                <label class="inline-flex items-center gap-1.5 text-[11px] font-bold text-amber-700 cursor-pointer">
+                  <input type="checkbox" id="toggleModeSusulan" onchange="toggleSusulanPanel()" class="rounded text-amber-600">
+                  Mode Presensi Susulan (Tanggal Lampau)
+                </label>
+                <div id="panelSusulanManual" class="hidden mt-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200 grid grid-cols-2 gap-2 text-xs">
+                  <input type="date" id="inputTanggalSusulan" class="px-2 py-1.5 rounded-lg border border-amber-300 bg-white font-mono">
+                  <select id="selectStatusSusulan" class="px-2 py-1.5 rounded-lg border border-amber-300 bg-white font-bold">
+                    <option value="Hadir (Jam Masuk)">Hadir (Jam Masuk)</option>
+                    <option value="Terlambat (Jam Masuk)">Terlambat (Jam Masuk)</option>
+                    <option value="Hadir (Jam Siang)">Hadir (Jam Siang)</option>
+                    <option value="Hadir (Jam Pulang)">Hadir (Jam Pulang)</option>
+                  </select>
+                  <input type="text" id="inputKetSusulan" placeholder="Alasan susulan..." class="col-span-2 px-2 py-1.5 rounded-lg border border-amber-300 bg-white">
+                </div>
+              </div>
+
+              <div id="boxInputKetidakhadiran" class="pt-1">
+                <button type="button" onclick="openModalKetidakhadiran()" class="w-full py-2 px-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="user-x" class="w-3.5 h-3.5"></i> Catat Siswa Izin / Sakit / Alpha (Keperluan Mendadak)
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Log Table Right Column -->
+          <div class="lg:col-span-7 2xl:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm flex flex-col space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="font-extrabold text-slate-900 text-sm">Log Presensi Real-Time</h2>
+                <p id="logCountSummary" class="text-[11px] text-slate-500">0 catatan terekam</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <input type="text" id="searchLogInput" oninput="renderLogTable()" placeholder="Cari nama / ID..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs w-40 sm:w-48">
+                <button type="button" id="btnLogKetidakhadiran" onclick="openModalKetidakhadiran()" class="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-800 rounded-xl text-xs font-bold">+ Izin/Sakit</button>
+                <button type="button" onclick="exportLogCSV()" class="px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold">CSV</button>
+                <button type="button" id="btnDeleteSelectedLogs" onclick="deleteSelectedLogs()" class="hidden px-2.5 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold">
+                  <span id="btnDeleteSelectedLogsText">Hapus Terpilih (0)</span>
+                </button>
+                <button type="button" id="btnDeleteAllLogs" onclick="deleteAllLogsAdmin()" class="hidden px-2.5 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold">Hapus Semua</button>
               </div>
             </div>
 
@@ -922,7 +1054,7 @@
             <div>
               <h3 class="font-extrabold text-slate-900 text-sm flex items-center gap-2">
                 <i data-lucide="shield-check" class="w-4 h-4 text-rose-600"></i> Keamanan Anti-Titip Absen (5 Lapisan Proteksi)
-                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">v9.9.1</span>
+                <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase">v9.9.2</span>
               </h3>
               <p class="text-xs text-slate-500">Bukti foto selfie live langsung diarsipkan ke Google Drive & tercatat tautannya di log</p>
             </div>
@@ -2166,6 +2298,65 @@
       return `${getTodayIsoDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
     }
 
+    function startLiveClock() {
+      const update = () => {
+        const el = document.getElementById('liveClock');
+        if (el) {
+          const d = new Date();
+          el.innerText = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+        }
+      };
+      update();
+      setInterval(update, 1000);
+    }
+
+    function getActiveSesiName() {
+      const isAuto = document.getElementById('toggleAutoSesi')?.checked ?? true;
+      if (!isAuto && currentManualSesi) return currentManualSesi;
+      const now = new Date();
+      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      if (hhmm < sesiSettings.siangStart) return 'Jam Masuk';
+      if (hhmm < sesiSettings.pulangStart) return 'Jam Siang';
+      return 'Jam Pulang';
+    }
+
+    function setManualSesi(sesiName) {
+      currentManualSesi = sesiName;
+      const autoCb = document.getElementById('toggleAutoSesi');
+      if (autoCb) autoCb.checked = false;
+      syncSesiModeUI();
+    }
+
+    function syncSesiModeUI() {
+      const active = getActiveSesiName();
+      const map = {
+        'Jam Masuk': 'btnSesiMasuk',
+        'Jam Siang': 'btnSesiSiang',
+        'Jam Pulang': 'btnSesiPulang'
+      };
+      Object.keys(map).forEach((k) => {
+        const btn = document.getElementById(map[k]);
+        if (!btn) return;
+        if (k === active) {
+          btn.className = 'sesi-btn py-2 px-2 rounded-xl bg-indigo-600 text-white';
+        } else {
+          btn.className = 'sesi-btn py-2 px-2 rounded-xl bg-white border border-slate-200 text-slate-600';
+        }
+      });
+    }
+
+    function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = (deg) => (deg * Math.PI) / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                Math.sin(dLon / 2) * Math.sin(dLon / 2);
+      const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      return Math.round(R * c);
+    }
+
     function getEffectiveRole() {
       if (!currentSessionUser) return 'public_kiosk';
       return currentSessionUser.role || 'public_kiosk';
@@ -2418,6 +2609,22 @@
         btn.classList.remove('bg-indigo-600', 'text-white');
         btn.classList.add('text-slate-600', 'hover:bg-slate-100');
       });
+
+      const targetSec = document.getElementById(`tab_${tabName}`);
+      const targetBtn = document.getElementById(`tabBtn_${tabName}`);
+      if (targetSec) targetSec.classList.remove('hidden');
+      if (targetBtn) {
+        targetBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+        targetBtn.classList.add('bg-indigo-600', 'text-white');
+      }
+
+      if (tabName === 'kartu') renderKartuPrint();
+      if (tabName === 'rekap') { renderRekapTable(); renderCalendar(); }
+      if (tabName === 'analitik') renderAnalytics();
+      if (tabName === 'pengaturan') loadSettingsFormValues();
+      renderAppIcons();
+    }
+
     function updateGpsLockStatusUI() {
       const lockBadge = document.getElementById('gpsRadiusLockBadge');
       const anchorTxt = document.getElementById('gpsLockedAnchorText');
@@ -2506,7 +2713,6 @@
           userCurrentGPS = { lat, lng, accuracy: acc, distance: dist, locked: true };
           const maxR = Number(appConfig.maxRadiusMeters || 150);
 
-          // Auto-kunci titik & radius saat pertama kali ditemukan koordinat yang sesuai (akurasi <= 35m atau di dalam radius)
           if (!appConfig.radiusLocked && appConfig.autoLockRadiusOnMatch !== false && canManageAdmin()) {
             const isDefaultDummyCoord = (Math.abs(Number(targetSchoolGPS.lat) - (-6.7321)) < 0.0001 && Math.abs(Number(targetSchoolGPS.lng) - 108.5521) < 0.0001);
             if ((dist <= maxR || isDefaultDummyCoord) && (acc === 0 || acc <= 35)) {
@@ -2618,10 +2824,10 @@
       const maxR = Number(appConfig.maxRadiusMeters || 150);
       const strictGps = document.getElementById('toggleStrictGps')?.checked || (antiCfg.enabled && antiCfg.blockOutsideRadius);
 
-      // Jika titik koordinat yang sesuai ditemukan saat presensi dan auto-kunci aktif, kunci titik & radius secara otomatis
       if (!isSusulan && userCurrentGPS.locked && !appConfig.radiusLocked && appConfig.autoLockRadiusOnMatch !== false) {
         const isDefaultDummyCoord = (Math.abs(Number(targetSchoolGPS.lat) - (-6.7321)) < 0.0001 && Math.abs(Number(targetSchoolGPS.lng) - 108.5521) < 0.0001);
-        if (userCurrentGPS.distance <= maxR || isDefaultDummyCoord) {
+        const isValidRadiusMatch = userCurrentGPS.distance <= maxR;
+        if (isValidRadiusMatch || isDefaultDummyCoord) {
           lockRadiusAtCurrentPosition(true);
         }
       }
@@ -2661,6 +2867,8 @@
         : (userCurrentGPS.locked
             ? `${userCurrentGPS.distance <= maxR ? (appConfig.radiusLocked ? 'Valid • Radius Terkunci' : 'Valid') : 'Luar Radius'} (${userCurrentGPS.distance}m / max ${maxR}m)`
             : 'GPS Tidak Terkunci');
+
+      if (!isSusulan && antiCfg.enabled && antiCfg.flagAnomaly) {
         const recent = getDeviceScanHistory();
         const otherRecent = recent.find(r => r.id !== targetId && (nowMs - r.ts) < 120000);
         if (otherRecent && getEffectiveRole() === 'public_kiosk') {
@@ -3568,6 +3776,7 @@
       document.getElementById('profMaxRadius').value = appConfig.maxRadiusMeters || 150;
       const autoLockCb = document.getElementById('profAutoLockRadius');
       if (autoLockCb) autoLockCb.checked = appConfig.autoLockRadiusOnMatch !== false;
+      document.getElementById('setMasukStart').value = sesiSettings.masukStart;
       document.getElementById('setMasukEnd').value = sesiSettings.masukEnd;
       document.getElementById('setSiangStart').value = sesiSettings.siangStart;
       document.getElementById('setSiangEnd').value = sesiSettings.siangEnd;
@@ -3668,8 +3877,6 @@
         postToCloud({ action: 'syncSettings', data: { ...appConfig, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng } }).catch(() => {});
       }
       showAlert('Profil & Radius Terkunci', `Titik pusat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dan radius maksimal ${appConfig.maxRadiusMeters} meter telah dikunci.`);
-    }
-      showAlert('Profil Tersimpan', 'Profil sekolah & titik koordinat GPS Geofencing berhasil diperbarui.');
     }
 
     function simpanSesiSettings() {
@@ -3799,12 +4006,19 @@
           if (cloud.settingsData.headmaster) appConfig.headmaster = cloud.settingsData.headmaster;
           if (cloud.settingsData.address) appConfig.address = cloud.settingsData.address;
           if (cloud.settingsData.maxRadiusMeters) appConfig.maxRadiusMeters = Number(cloud.settingsData.maxRadiusMeters);
+          if (typeof cloud.settingsData.radiusLocked !== 'undefined') {
+            appConfig.radiusLocked = (cloud.settingsData.radiusLocked === true || cloud.settingsData.radiusLocked === 'true');
+          }
+          if (typeof cloud.settingsData.autoLockRadiusOnMatch !== 'undefined') {
+            appConfig.autoLockRadiusOnMatch = (cloud.settingsData.autoLockRadiusOnMatch === true || cloud.settingsData.autoLockRadiusOnMatch === 'true');
+          }
           if (cloud.settingsData.lat) targetSchoolGPS.lat = parseFloat(cloud.settingsData.lat);
           if (cloud.settingsData.lng) targetSchoolGPS.lng = parseFloat(cloud.settingsData.lng);
         }
 
         saveAllData();
         renderAllViews();
+        updateGpsLockStatusUI();
         updateCloudStatusBadge('Drive + Sheets ✔', true);
       } catch (err) {
         updateCloudStatusBadge('Gagal Sync', false);
