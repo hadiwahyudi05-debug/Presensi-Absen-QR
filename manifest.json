@@ -1,8 +1,8 @@
 {
 "id": "./index.html",
-"name": "Presensi QR Enterprise v10.0.0",
+"name": "Presensi QR Enterprise v10.0.2",
 "short_name": "Presensi QR",
-"description": "Sistem Presensi QR Kriptografi, Audit Trail Permanen, Geofencing GPS, IFP Kiosk, Portal Siswa & Google Drive Sync",
+"description": "Sistem Presensi QR Kriptografi, Geofencing GPS, IFP Kiosk, Portal Siswa, Audit Trail & Google Drive Sync",
 "start_url": "./index.html",
 "scope": "./",
 "display": "standalone",
@@ -46,3 +46,4 @@
 }
 ]
 }
+
