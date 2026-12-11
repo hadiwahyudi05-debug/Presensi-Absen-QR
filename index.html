@@ -395,6 +395,31 @@
     <!-- CONTENT CONTAINER -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
 
+      <!-- BILAH AKSES CEPAT (IFP HISENSE / KIOSK / BARCODE GUN / PORTAL) -->
+      <div id="quickAccessToolbar" class="bg-white rounded-2xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex flex-wrap items-center justify-between gap-2 no-print">
+        <div class="flex items-center gap-2 text-xs font-extrabold text-slate-700">
+          <span class="w-2 h-2 rounded-full bg-indigo-600 animate-pulse"></span>
+          <span>Akses Cepat:</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5 text-xs font-bold">
+          <button type="button" onclick="quickActivateCamera()" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white flex items-center gap-1.5 transition shadow-sm">
+            <i data-lucide="camera" class="w-3.5 h-3.5"></i> Mulai Kamera
+          </button>
+          <button type="button" onclick="focusBarcodeScannerInput()" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white flex items-center gap-1.5 transition">
+            <i data-lucide="scan-line" class="w-3.5 h-3.5"></i> Fokus Barcode Gun
+          </button>
+          <button type="button" onclick="toggleKioskDisplayMode()" class="px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 flex items-center gap-1.5 transition">
+            <i data-lucide="monitor-smartphone" class="w-3.5 h-3.5"></i> Layar Penuh IFP
+          </button>
+          <button type="button" onclick="openPortalSiswaModal()" class="px-3 py-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 flex items-center gap-1.5 transition">
+            <i data-lucide="user-search" class="w-3.5 h-3.5"></i> Portal Ortu/Siswa
+          </button>
+          <button type="button" id="btnQuickCopyIfp" onclick="copyShareableIfpLink()" class="px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center gap-1.5 transition">
+            <i data-lucide="share-2" class="w-3.5 h-3.5"></i> Salin Link IFP
+          </button>
+        </div>
+      </div>
+
       <!-- TAB 1: SCANNER & LOG -->
       <section id="tab_scanner" class="tab-section space-y-6">
         <div id="scannerMainGrid" class="grid grid-cols-1 lg:grid-cols-12 2xl:grid-cols-12 gap-4 sm:gap-6 items-start">
@@ -1723,6 +1748,22 @@
       enableKioskDisplayMode(next);
     }
 
+    function quickActivateCamera() {
+      switchTab('scanner');
+      if (!isScannerRunning) {
+        startQrScanner();
+      }
+    }
+
+    function focusBarcodeScannerInput() {
+      switchTab('scanner');
+      const inp = document.getElementById('manualScanInput');
+      if (inp) {
+        inp.focus();
+        inp.select();
+      }
+    }
+
     // --- CRYPTOGRAPHY HELPERS ---
     function utf8ToBytesSafe(str) {
       const s = String(str);
@@ -2515,9 +2556,11 @@
       const boxKetidakhadiran = document.getElementById('boxInputKetidakhadiran');
       const btnLogKetidakhadiran = document.getElementById('btnLogKetidakhadiran');
       const wrapSusulan = document.getElementById('wrapToggleSusulan');
+      const btnQuickCopyIfp = document.getElementById('btnQuickCopyIfp');
       if (boxKetidakhadiran) boxKetidakhadiran.classList.toggle('hidden', isPublic);
       if (btnLogKetidakhadiran) btnLogKetidakhadiran.classList.toggle('hidden', isPublic);
       if (wrapSusulan) wrapSusulan.classList.toggle('hidden', !isAdmin);
+      if (btnQuickCopyIfp) btnQuickCopyIfp.classList.toggle('hidden', isPublic);
 
       syncAntiTitipUI();
       updateHeaderSchoolUI();
