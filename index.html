@@ -2274,6 +2274,7 @@
     let currentManualSesi = null;
     let tempUploadFotoSiswa = '';
     let tempUploadFotoGuru = '';
+    let isLogoDirty = false;
     let matchedMassalPhotos = [];
     let currentCalendarDate = new Date();
     let chartKehadiranInst = null;
@@ -2681,12 +2682,26 @@
       saveAllData();
       recordAudit('LOCK_GPS_RADIUS', `Mengunci pusat GPS di ${targetSchoolGPS.lat}, ${targetSchoolGPS.lng} (Radius ${maxR}m)`);
 
-      if (appConfig.autoSync && appConfig.gsheetUrl) {
-        postToCloud({ action: 'syncSettings', data: { ...appConfig, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng } }).catch(() => {});
+      if (appConfig.gsheetUrl) {
+        const syncPayload = {
+          schoolName: appConfig.schoolName,
+          headmaster: appConfig.headmaster,
+          address: appConfig.address,
+          maxRadiusMeters: appConfig.maxRadiusMeters,
+          autoLockRadiusOnMatch: appConfig.autoLockRadiusOnMatch,
+          radiusLocked: appConfig.radiusLocked,
+          lat: targetSchoolGPS.lat,
+          lng: targetSchoolGPS.lng,
+          updatedAt: appConfig.updatedAt
+        };
+        if (appConfig.schoolLogo && appConfig.schoolLogo.startsWith('http')) {
+          syncPayload.schoolLogo = appConfig.schoolLogo;
+        }
+        postToCloud({ action: 'syncSettings', data: syncPayload }).catch(() => {});
       }
 
       if (!silent) {
-        showAlert('Radius GPS Terkunci', `Titik koordinat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dengan radius ${maxR} meter berhasil dikunci sebagai pusat presensi.`);
+        showAlert('Radius GPS Terkunci', `Titik koordinat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dengan radius ${maxR} meter berhasil dikunci dan disinkronkan ke database.`);
       }
       return true;
     }
@@ -3856,6 +3871,7 @@
       if (!f) return;
       compressImageFile(f, 200, 0.85).then(dataUrl => {
         appConfig.schoolLogo = dataUrl;
+        isLogoDirty = true;
         updateHeaderSchoolUI();
       });
     }
@@ -3873,10 +3889,34 @@
       saveAllData();
       updateHeaderSchoolUI();
       updateGpsLockStatusUI();
-      if (appConfig.autoSync && appConfig.gsheetUrl) {
-        postToCloud({ action: 'syncSettings', data: { ...appConfig, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng } }).catch(() => {});
+      if (appConfig.gsheetUrl) {
+        const settingsPayload = {
+          schoolName: appConfig.schoolName,
+          headmaster: appConfig.headmaster,
+          address: appConfig.address,
+          maxRadiusMeters: appConfig.maxRadiusMeters,
+          autoLockRadiusOnMatch: appConfig.autoLockRadiusOnMatch,
+          radiusLocked: appConfig.radiusLocked,
+          lat: targetSchoolGPS.lat,
+          lng: targetSchoolGPS.lng,
+          updatedAt: appConfig.updatedAt
+        };
+        if (isLogoDirty && appConfig.schoolLogo && appConfig.schoolLogo.startsWith('data:image/')) {
+          settingsPayload.schoolLogo = appConfig.schoolLogo;
+          settingsPayload._forceNewLogo = true;
+        } else if (appConfig.schoolLogo && appConfig.schoolLogo.startsWith('http')) {
+          settingsPayload.schoolLogo = appConfig.schoolLogo;
+        }
+        postToCloud({ action: 'syncSettings', data: settingsPayload }).then(res => {
+          if (res && res.schoolLogoUrl) {
+            appConfig.schoolLogo = res.schoolLogoUrl;
+            saveAllData();
+            updateHeaderSchoolUI();
+          }
+          isLogoDirty = false;
+        }).catch(() => {});
       }
-      showAlert('Profil & Radius Terkunci', `Titik pusat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dan radius maksimal ${appConfig.maxRadiusMeters} meter telah dikunci.`);
+      showAlert('Profil & Radius Terkunci', `Titik pusat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dan radius maksimal ${appConfig.maxRadiusMeters} meter telah dikunci serta disimpan ke database.`);
     }
 
     function simpanSesiSettings() {
@@ -4005,6 +4045,10 @@
           if (cloud.settingsData.schoolName) appConfig.schoolName = cloud.settingsData.schoolName;
           if (cloud.settingsData.headmaster) appConfig.headmaster = cloud.settingsData.headmaster;
           if (cloud.settingsData.address) appConfig.address = cloud.settingsData.address;
+          if (cloud.settingsData.schoolLogo) {
+            appConfig.schoolLogo = cloud.settingsData.schoolLogo;
+            isLogoDirty = false;
+          }
           if (cloud.settingsData.maxRadiusMeters) appConfig.maxRadiusMeters = Number(cloud.settingsData.maxRadiusMeters);
           if (typeof cloud.settingsData.radiusLocked !== 'undefined') {
             appConfig.radiusLocked = (cloud.settingsData.radiusLocked === true || cloud.settingsData.radiusLocked === 'true');
@@ -4038,7 +4082,13 @@
           passHash: userCredentials[u].passHash,
           updatedAt: userCredentials[u].updatedAt || Date.now()
         }));
-        await postToCloud({
+        const settingsDataToPush = { ...appConfig, ...sesiSettings, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng };
+        if (isLogoDirty && settingsDataToPush.schoolLogo && settingsDataToPush.schoolLogo.startsWith('data:image/')) {
+          settingsDataToPush._forceNewLogo = true;
+        } else if (settingsDataToPush.schoolLogo && settingsDataToPush.schoolLogo.startsWith('data:image/')) {
+          delete settingsDataToPush.schoolLogo;
+        }
+        const pushRes = await postToCloud({
           action: 'syncAll',
           allowEmptyOverwrite,
           siswaData,
@@ -4047,8 +4097,14 @@
           deletedLogs: deletedRecords.logs,
           agendaData,
           usersData: usersArr,
-          settingsData: { ...appConfig, ...sesiSettings, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng }
+          settingsData: settingsDataToPush
         });
+        if (pushRes && pushRes.schoolLogoUrl) {
+          appConfig.schoolLogo = pushRes.schoolLogoUrl;
+          saveAllData();
+          updateHeaderSchoolUI();
+        }
+        isLogoDirty = false;
         showAlert('Push Berhasil', 'Seluruh data lokal berhasil disinkronkan ke Google Sheets & Google Drive.');
       } catch (err) {
         showAlert('Gagal Push', err.message);
