@@ -450,196 +450,23 @@
             </div>
 
             <!-- GPS Geofencing Bar -->
-            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between text-xs">
-              <div>
-                <p class="font-bold text-slate-700 flex items-center gap-1">
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2 text-xs">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-700 flex flex-wrap items-center gap-1">
                   <i data-lucide="map-pin" class="w-3.5 h-3.5 text-indigo-600"></i> Geofencing GPS
                   <span id="gpsStatusBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] bg-amber-100 text-amber-700 font-bold">Menunggu GPS</span>
+                  <span id="gpsRadiusLockBadge" class="hidden px-1.5 py-0.5 rounded text-[10px] bg-indigo-100 text-indigo-700 font-extrabold">🔒 Terkunci</span>
                 </p>
                 <p id="gpsCoordText" class="font-mono text-[11px] text-slate-500 mt-0.5">Mengunci satelit...</p>
+                <p id="gpsLockedAnchorText" class="hidden font-mono text-[10px] text-indigo-600 mt-0.5">Pusat Sekolah: -</p>
               </div>
-              <div class="text-right">
-                <span class="text-[10px] text-slate-400 block">Jarak</span>
-                <span id="calculatedDistance" class="font-mono font-bold text-slate-800">-- Meter</span>
-              </div>
-            </div>
-
-            <div id="titipWarning" class="hidden p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs font-semibold flex items-center gap-2">
-              <i data-lucide="alert-triangle" class="w-4 h-4 flex-shrink-0"></i>
-              <span>Peringatan: Lokasi berada di luar radius sekolah atau GPS tidak tervalidasi!</span>
-            </div>
-
-            <!-- Pemilih Lensa Kamera -->
-            <div class="flex items-center gap-2">
-              <div class="flex-1 flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-1.5">
-                <i data-lucide="camera" class="w-3.5 h-3.5 text-indigo-600 flex-shrink-0"></i>
-                <select id="cameraSelect" onchange="onCameraSelectChange()" class="w-full bg-transparent text-xs font-bold text-slate-700 focus:outline-none truncate">
-                  <option value="environment">Kamera Belakang (Otomatis)</option>
-                  <option value="user">Kamera Depan / Selfie</option>
-                </select>
-              </div>
-              <button type="button" onclick="refreshCameraDevices(true)" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl border border-slate-200 transition" title="Deteksi Ulang Lensa Kamera">
-                <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
-              </button>
-            </div>
-
-            <!-- Camera Viewport -->
-            <div class="relative rounded-2xl overflow-hidden bg-slate-950 min-h-[280px] flex items-center justify-center border border-slate-800 shadow-inner">
-              <div id="qrReader" class="w-full"></div>
-              <div id="scanFlashOverlay" class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-200 z-20"></div>
-
-              <!-- Panduan Bingkai Bidik Visual -->
-              <div id="visualScanFrame" class="hidden pointer-events-none absolute inset-0 z-10 flex items-center justify-center">
-                <div class="w-52 h-52 sm:w-60 sm:h-60 relative">
-                  <span class="absolute top-0 left-0 w-8 h-8 border-t-4 border-l-4 border-emerald-400 rounded-tl-xl"></span>
-                  <span class="absolute top-0 right-0 w-8 h-8 border-t-4 border-r-4 border-emerald-400 rounded-tr-xl"></span>
-                  <span class="absolute bottom-0 left-0 w-8 h-8 border-b-4 border-l-4 border-emerald-400 rounded-bl-xl"></span>
-                  <span class="absolute bottom-0 right-0 w-8 h-8 border-b-4 border-r-4 border-emerald-400 rounded-br-xl"></span>
+              <div class="text-right flex flex-col items-end gap-1 flex-shrink-0">
+                <div>
+                  <span class="text-[10px] text-slate-400 block">Jarak</span>
+                  <span id="calculatedDistance" class="font-mono font-bold text-slate-800">-- Meter</span>
                 </div>
-              </div>
-
-              <!-- Badge Status Kamera -->
-              <div id="cameraStatusBadge" class="pointer-events-none absolute top-3 left-3 z-20 px-2.5 py-1 rounded-full bg-slate-900/80 backdrop-blur border border-slate-700/80 text-[10px] font-bold text-slate-300 flex items-center gap-1.5">
-                <span id="cameraStatusDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
-                <span id="cameraStatusText">Kamera Standby</span>
-              </div>
-
-              <!-- Tombol Senter / Flash -->
-              <button type="button" id="btnToggleTorch" onclick="toggleCameraTorch()" class="hidden absolute top-3 right-3 z-20 px-2.5 py-1 rounded-full bg-slate-900/85 hover:bg-amber-500 text-white border border-slate-700 text-[10px] font-bold flex items-center gap-1 transition shadow">
-                <i data-lucide="flashlight" class="w-3 h-3"></i>
-                <span id="torchBtnText">Senter</span>
-              </button>
-
-              <!-- Placeholder Overlay -->
-              <div id="cameraPlaceholder" class="absolute inset-0 z-10 flex flex-col items-center justify-center text-center p-6 space-y-2 bg-slate-950/95">
-                <div class="w-12 h-12 rounded-2xl bg-slate-900 border border-slate-800 flex items-center justify-center text-slate-500">
-                  <i data-lucide="camera-off" class="w-6 h-6"></i>
-                </div>
-                <p class="text-xs font-semibold text-slate-300">Kamera pemindai belum aktif</p>
-                <p class="text-[11px] text-slate-500 max-w-xs">Klik tombol <strong class="text-slate-300">Aktifkan</strong> lalu arahkan QR kartu ke dalam bingkai.</p>
-              </div>
-            </div>
-
-            <!-- Kontrol Zoom Lensa -->
-            <div id="cameraZoomBar" class="hidden px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 flex items-center gap-2.5 text-xs">
-              <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-indigo-600 flex-shrink-0"></i>
-              <span class="text-[11px] font-bold text-slate-600 whitespace-nowrap">Zoom</span>
-              <input type="range" id="cameraZoomSlider" min="1" max="3" step="0.1" value="1" oninput="onCameraZoomChange(this.value)" class="w-full accent-indigo-600 cursor-pointer">
-              <span id="cameraZoomValue" class="font-mono text-[11px] font-bold text-indigo-700 w-9 text-right">1.0x</span>
-            </div>
-
-            <div class="grid grid-cols-12 gap-2">
-              <button type="button" id="btnStartCamera" onclick="startQrScanner()" class="col-span-5 py-2.5 px-3 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition shadow-sm">
-                <i data-lucide="play" class="w-3.5 h-3.5"></i> Aktifkan
-              </button>
-              <button type="button" id="btnStopCamera" onclick="stopQrScanner()" disabled class="col-span-4 py-2.5 px-3 bg-slate-100 hover:bg-slate-200 disabled:opacity-50 disabled:cursor-not-allowed text-slate-700 font-bold rounded-xl text-xs flex items-center justify-center gap-1.5 transition">
-                <i data-lucide="square" class="w-3.5 h-3.5"></i> Hentikan
-              </button>
-              <label id="btnGalleryScanLabel" class="col-span-3 py-2.5 px-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 font-bold rounded-xl text-xs flex items-center justify-center gap-1 cursor-pointer transition" title="Pindai QR dari File Gambar / Galeri">
-                <i data-lucide="image" class="w-3.5 h-3.5"></i>
-                <span>Galeri</span>
-                <input type="file" id="qrGalleryInput" accept="image/*" onchange="scanQrFromImageFile(event)" class="hidden">
-              </label>
-            </div>
-
-            <!-- KARTU PREVIEW FOTO HASIL SCAN TERAKHIR -->
-            <div id="lastScanPhotoCard" class="hidden p-3.5 sm:p-4 2xl:p-5 rounded-2xl bg-emerald-50/95 border-2 border-emerald-300 flex items-center gap-3.5 sm:gap-4 transition-all shadow-sm">
-              <div class="flex items-center gap-2 flex-shrink-0">
-                <div class="relative">
-                  <img id="lastScanPhotoImg" src="" alt="Foto Kartu" class="w-16 h-20 sm:w-20 sm:h-24 2xl:w-24 2xl:h-28 object-cover rounded-xl border-2 border-white shadow-md bg-slate-200">
-                  <span class="absolute bottom-1 left-1 px-1 rounded bg-slate-900/75 text-[8px] font-bold text-white">KARTU</span>
-                </div>
-                <div id="lastScanSelfieWrap" class="hidden relative">
-                  <img id="lastScanSelfieImg" src="" alt="Selfie Live" class="w-16 h-20 sm:w-20 sm:h-24 2xl:w-24 2xl:h-28 object-cover rounded-xl border-2 border-indigo-400 shadow-md bg-slate-200">
-                  <span class="absolute bottom-1 left-1 px-1 rounded bg-indigo-600/90 text-[8px] font-bold text-white">DRIVE</span>
-                </div>
-              </div>
-              <div class="min-w-0 flex-1 space-y-1">
-                <div class="flex flex-wrap items-center gap-1">
-                  <span id="lastScanStatusBadge" class="inline-block px-2 py-0.5 rounded-md text-[10px] 2xl:text-xs font-extrabold bg-emerald-600 text-white uppercase">HADIR</span>
-                  <span id="lastScanAntiTitipBadge" class="hidden inline-block px-1.5 py-0.5 rounded-md text-[9px] 2xl:text-[11px] font-extrabold bg-indigo-100 text-indigo-700 uppercase">ANTI-TITIP OK</span>
-                </div>
-                <h4 id="lastScanNama" class="font-extrabold text-slate-900 text-sm sm:text-base 2xl:text-xl truncate">-</h4>
-                <p id="lastScanMeta" class="font-mono text-[11px] 2xl:text-sm text-slate-600 truncate">NISN: - • Kelas: -</p>
-                <p id="lastScanTime" class="font-mono text-[10px] 2xl:text-xs text-emerald-700 font-bold">00:00:00</p>
-              </div>
-            </div>
-
-            <!-- Manual Input / Barcode Gun + MODE SUSULAN MANUAL -->
-            <form onsubmit="handleManualScan(event)" class="pt-3 border-t border-slate-100 space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-slate-500 uppercase">Input Manual / Barcode Gun</span>
-                <label id="wrapToggleSusulan" class="inline-flex items-center gap-1.5 text-xs font-bold text-amber-700 cursor-pointer">
-                  <input type="checkbox" id="toggleModeSusulan" onchange="toggleSusulanPanel()" class="rounded text-amber-600">
-                  Mode Susulan (Tanggal Lampau)
-                </label>
-              </div>
-
-              <!-- Panel Susulan Manual -->
-              <div id="panelSusulanManual" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2 text-xs">
-                <div class="grid grid-cols-2 gap-2">
-                  <div>
-                    <label class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Tanggal Susulan</label>
-                    <input type="date" id="inputTanggalSusulan" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-mono text-xs">
-                  </div>
-                  <div>
-                    <label class="block text-[10px] font-bold text-amber-900 uppercase mb-1">Status & Sesi</label>
-                    <select id="selectStatusSusulan" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white font-bold text-xs">
-                      <option value="Hadir (Jam Masuk)">Hadir (Jam Masuk)</option>
-                      <option value="Terlambat (Jam Masuk)">Terlambat (Jam Masuk)</option>
-                      <option value="Hadir (Jam Siang)">Hadir (Jam Siang)</option>
-                      <option value="Hadir (Jam Pulang)">Hadir (Jam Pulang)</option>
-                    </select>
-                  </div>
-                </div>
-                <input type="text" id="inputKetSusulan" placeholder="Catatan susulan (opsional, misal: Kartu tertinggal)" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
-              </div>
-
-              <div class="flex gap-2">
-                <input type="text" id="manualScanInput" placeholder="Scan Barcode Gun / Ketik NISN atau NIP..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-slate-200 text-xs font-mono focus:border-indigo-500 focus:outline-none">
-                <button type="submit" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs">Catat</button>
-              </div>
-            </form>
-
-            <!-- Tombol Cepat Ketidakhadiran Mendadak -->
-            <div id="boxInputKetidakhadiran" class="pt-2 border-t border-slate-100">
-              <button type="button" onclick="openModalKetidakhadiran()" class="w-full py-2.5 px-4 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold rounded-xl text-xs flex items-center justify-center gap-2 transition">
-                <i data-lucide="file-warning" class="w-4 h-4 text-amber-600"></i> Catat Siswa Izin / Sakit / Alpha (Keperluan Mendadak)
-              </button>
-            </div>
-
-            <div class="flex items-center justify-between text-xs text-slate-500 pt-1">
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" id="toggleVoiceNotif" checked class="rounded text-indigo-600">
-                Suara Notifikasi
-              </label>
-              <label class="inline-flex items-center gap-1.5 cursor-pointer">
-                <input type="checkbox" id="toggleStrictGps" class="rounded text-indigo-600">
-                Blokir Scan Jika GPS Mati
-              </label>
-            </div>
-          </div>
-
-          <!-- Real-Time Log Table -->
-          <div id="scannerRightCol" class="lg:col-span-7 2xl:col-span-7 bg-white rounded-3xl border border-slate-200 p-4 sm:p-5 2xl:p-6 shadow-sm flex flex-col">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h2 class="font-extrabold text-slate-900 text-sm">Log Presensi Real-Time</h2>
-                <p id="logCountSummary" class="text-xs text-slate-500">0 catatan terekam</p>
-              </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <button id="btnDeleteSelectedLogs" onclick="deleteSelectedLogs()" class="hidden px-3 py-1.5 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-bold flex items-center gap-1 shadow-sm transition">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> <span id="btnDeleteSelectedLogsText">Hapus Terpilih (0)</span>
-                </button>
-                <button id="btnDeleteAllLogs" onclick="deleteAllLogsAdmin()" class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-xl text-xs font-bold flex items-center gap-1 transition" title="Hapus seluruh catatan log presensi">
-                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Semua
-                </button>
-                <button id="btnLogKetidakhadiran" onclick="openModalKetidakhadiran()" class="px-3 py-1.5 bg-amber-500 hover:bg-amber-600 text-white rounded-xl text-xs font-bold flex items-center gap-1">
-                  <i data-lucide="user-x" class="w-3.5 h-3.5"></i> Izin / Sakit / Alpha
-                </button>
-                <input type="text" id="searchLogInput" oninput="renderLogTable()" placeholder="Cari nama / ID..." class="px-3 py-1.5 rounded-xl border border-slate-200 text-xs">
-                <button id="btnExportLogCsv" onclick="exportLogCSV()" class="px-3 py-1.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl text-xs font-bold flex items-center gap-1">
-                  <i data-lucide="download" class="w-3.5 h-3.5"></i> CSV
+                <button type="button" id="btnLockCurrentRadius" onclick="lockRadiusAtCurrentPosition()" class="px-2 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-[10px] font-bold transition shadow-sm" title="Kunci titik koordinat & radius GPS saat ini sebagai pusat presensi">
+                  Kunci Titik Ini
                 </button>
               </div>
             </div>
@@ -956,6 +783,13 @@
                 <button type="button" onclick="ambilKoordinatSaatIni()" class="w-full py-2 px-3 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 rounded-xl font-bold flex items-center justify-center gap-1.5 transition">
                   <i data-lucide="map-pin" class="w-3.5 h-3.5"></i> Gunakan Lokasi GPS Sekarang
                 </button>
+              </div>
+              <div class="sm:col-span-2 p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200 flex items-center justify-between gap-3">
+                <div>
+                  <span class="font-bold text-indigo-950 block">Auto-Kunci Radius Saat Titik Sesuai Ditemukan</span>
+                  <span class="text-[11px] text-indigo-700">Otomatis mengunci koordinat pusat &amp; radius begitu satelit GPS mendapat akurasi stabil (&le; 35m) atau saat presensi pertama berhasil.</span>
+                </div>
+                <input type="checkbox" id="profAutoLockRadius" checked class="rounded text-indigo-600 w-4 h-4 flex-shrink-0">
               </div>
             </div>
             <button onclick="simpanProfilSekolah()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl text-xs">Simpan Profil & Geofencing</button>
@@ -1946,6 +1780,8 @@
       headmaster: 'Drs. H. Ahmad Fauzi, M.Pd',
       address: 'Jl. Pendidikan No. 1, Cirebon, Jawa Barat',
       maxRadiusMeters: 150,
+      autoLockRadiusOnMatch: true,
+      radiusLocked: false,
       gsheetUrl: GITHUB_DEFAULT_CONFIG.gsheetUrl || '',
       apiToken: GITHUB_DEFAULT_CONFIG.apiToken || '',
       scanToken: GITHUB_DEFAULT_CONFIG.scanToken || '',
@@ -2078,7 +1914,7 @@
     }
 
     let targetSchoolGPS = { lat: -6.7321, lng: 108.5521 };
-    let userCurrentGPS = { lat: null, lng: null, distance: null, locked: false };
+    let userCurrentGPS = { lat: null, lng: null, accuracy: null, distance: null, locked: false };
 
     let sesiSettings = {
       masukStart: '06:00',
@@ -2582,84 +2418,70 @@
         btn.classList.remove('bg-indigo-600', 'text-white');
         btn.classList.add('text-slate-600', 'hover:bg-slate-100');
       });
-      const targetSec = document.getElementById(`tab_${tabName}`);
-      const targetBtn = document.getElementById(`tabBtn_${tabName}`);
-      if (targetSec) targetSec.classList.remove('hidden');
-      if (targetBtn) {
-        targetBtn.classList.add('bg-indigo-600', 'text-white');
-        targetBtn.classList.remove('text-slate-600', 'hover:bg-slate-100');
+    function updateGpsLockStatusUI() {
+      const lockBadge = document.getElementById('gpsRadiusLockBadge');
+      const anchorTxt = document.getElementById('gpsLockedAnchorText');
+      const btnLock = document.getElementById('btnLockCurrentRadius');
+      const isLocked = Boolean(appConfig.radiusLocked);
+      const maxR = Number(appConfig.maxRadiusMeters || 150);
+
+      if (lockBadge) {
+        lockBadge.classList.toggle('hidden', !isLocked);
+        lockBadge.innerText = `🔒 Radius ${maxR}m Terkunci`;
+      }
+      if (anchorTxt) {
+        anchorTxt.classList.remove('hidden');
+        anchorTxt.innerText = `Pusat: ${Number(targetSchoolGPS.lat).toFixed(5)}, ${Number(targetSchoolGPS.lng).toFixed(5)} (Max ${maxR}m)`;
+      }
+      if (btnLock) {
+        btnLock.classList.toggle('hidden', !canManageAdmin());
+        btnLock.innerText = isLocked ? 'Perbarui Kunci Titik' : 'Kunci Titik Ini';
+      }
+    }
+
+    function lockRadiusAtCurrentPosition(silent = false) {
+      if (!userCurrentGPS.locked || userCurrentGPS.lat === null || userCurrentGPS.lng === null) {
+        if (!silent) {
+          showAlert('GPS Belum Terkunci', 'Tunggu hingga perangkat mendapatkan sinyal koordinat satelit GPS terlebih dahulu.');
+        }
+        return false;
       }
 
-      if (tabName === 'siswa') renderSiswaTable();
-      if (tabName === 'guru') renderGuruTable();
-      if (tabName === 'kartu') renderKartuPrint();
-      if (tabName === 'rekap') { renderRekapTable(); renderCalendar(); }
-      if (tabName === 'analitik') renderAnalytics();
-      if (tabName === 'pengaturan') loadSettingsFormValues();
-      renderAppIcons();
-    }
+      targetSchoolGPS.lat = Number(userCurrentGPS.lat.toFixed(6));
+      targetSchoolGPS.lng = Number(userCurrentGPS.lng.toFixed(6));
+      appConfig.radiusLocked = true;
+      appConfig.updatedAt = Date.now();
 
-    // --- JADWAL SESI & JAM LIVE ---
-    function getAutoDetectedSesi() {
-      const now = new Date();
-      const hhmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      if (hhmm >= sesiSettings.pulangStart) return 'Jam Pulang';
-      if (hhmm >= sesiSettings.siangStart) return 'Jam Siang';
-      return 'Jam Masuk';
-    }
+      const maxR = Number(appConfig.maxRadiusMeters || 150);
+      userCurrentGPS.distance = 0;
 
-    function getActiveSesiName() {
-      const isAuto = document.getElementById('toggleAutoSesi')?.checked ?? true;
-      if (isAuto) return getAutoDetectedSesi();
-      return currentManualSesi || getAutoDetectedSesi();
-    }
+      const latInp = document.getElementById('profLat');
+      const lngInp = document.getElementById('profLng');
+      if (latInp) latInp.value = targetSchoolGPS.lat;
+      if (lngInp) lngInp.value = targetSchoolGPS.lng;
 
-    function setManualSesi(sesiName) {
-      const autoCb = document.getElementById('toggleAutoSesi');
-      if (autoCb) autoCb.checked = false;
-      currentManualSesi = sesiName;
-      syncSesiModeUI();
-    }
+      const distTxt = document.getElementById('calculatedDistance');
+      const badge = document.getElementById('gpsStatusBadge');
+      const warnBox = document.getElementById('titipWarning');
+      if (distTxt) distTxt.innerText = '0 Meter';
+      if (badge) {
+        badge.innerText = 'Valid • Terkunci';
+        badge.className = 'ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-700 font-bold';
+      }
+      if (warnBox) warnBox.classList.add('hidden');
 
-    function syncSesiModeUI() {
-      const active = getActiveSesiName();
-      const map = {
-        'Jam Masuk': 'btnSesiMasuk',
-        'Jam Siang': 'btnSesiSiang',
-        'Jam Pulang': 'btnSesiPulang'
-      };
-      Object.keys(map).forEach(k => {
-        const btn = document.getElementById(map[k]);
-        if (!btn) return;
-        if (k === active) {
-          btn.className = 'sesi-btn py-2 px-2 rounded-xl bg-indigo-600 text-white';
-        } else {
-          btn.className = 'sesi-btn py-2 px-2 rounded-xl bg-white border border-slate-200 text-slate-600';
-        }
-      });
-    }
+      updateGpsLockStatusUI();
+      saveAllData();
+      recordAudit('LOCK_GPS_RADIUS', `Mengunci pusat GPS di ${targetSchoolGPS.lat}, ${targetSchoolGPS.lng} (Radius ${maxR}m)`);
 
-    function startLiveClock() {
-      const update = () => {
-        const now = new Date();
-        const str = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-        const el = document.getElementById('liveClock');
-        if (el) el.innerText = str;
-        if (document.getElementById('toggleAutoSesi')?.checked) syncSesiModeUI();
-      };
-      update();
-      setInterval(update, 1000);
-    }
+      if (appConfig.autoSync && appConfig.gsheetUrl) {
+        postToCloud({ action: 'syncSettings', data: { ...appConfig, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng } }).catch(() => {});
+      }
 
-    // --- GPS GEOFENCING ---
-    function calculateDistanceMeters(lat1, lon1, lat2, lon2) {
-      const R = 6371e3;
-      const p1 = lat1 * Math.PI / 180;
-      const p2 = lat2 * Math.PI / 180;
-      const dp = (lat2 - lat1) * Math.PI / 180;
-      const dl = (lon2 - lon1) * Math.PI / 180;
-      const a = Math.sin(dp / 2) * Math.sin(dp / 2) + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) * Math.sin(dl / 2);
-      return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+      if (!silent) {
+        showAlert('Radius GPS Terkunci', `Titik koordinat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dengan radius ${maxR} meter berhasil dikunci sebagai pusat presensi.`);
+      }
+      return true;
     }
 
     function initGeolocationWatcher() {
@@ -2667,6 +2489,8 @@
       const coordTxt = document.getElementById('gpsCoordText');
       const distTxt = document.getElementById('calculatedDistance');
       const warnBox = document.getElementById('titipWarning');
+
+      updateGpsLockStatusUI();
 
       if (!('geolocation' in navigator)) {
         if (badge) badge.innerText = 'GPS Tidak Didukung';
@@ -2677,20 +2501,32 @@
         (pos) => {
           const lat = pos.coords.latitude;
           const lng = pos.coords.longitude;
-          const dist = calculateDistanceMeters(lat, lng, Number(targetSchoolGPS.lat), Number(targetSchoolGPS.lng));
-          userCurrentGPS = { lat, lng, distance: dist, locked: true };
+          const acc = Math.round(pos.coords.accuracy || 0);
+          let dist = calculateDistanceMeters(lat, lng, Number(targetSchoolGPS.lat), Number(targetSchoolGPS.lng));
+          userCurrentGPS = { lat, lng, accuracy: acc, distance: dist, locked: true };
           const maxR = Number(appConfig.maxRadiusMeters || 150);
+
+          // Auto-kunci titik & radius saat pertama kali ditemukan koordinat yang sesuai (akurasi <= 35m atau di dalam radius)
+          if (!appConfig.radiusLocked && appConfig.autoLockRadiusOnMatch !== false && canManageAdmin()) {
+            const isDefaultDummyCoord = (Math.abs(Number(targetSchoolGPS.lat) - (-6.7321)) < 0.0001 && Math.abs(Number(targetSchoolGPS.lng) - 108.5521) < 0.0001);
+            if ((dist <= maxR || isDefaultDummyCoord) && (acc === 0 || acc <= 35)) {
+              lockRadiusAtCurrentPosition(true);
+              dist = 0;
+            }
+          }
+
           const isValid = dist <= maxR;
 
-          if (coordTxt) coordTxt.innerText = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+          if (coordTxt) coordTxt.innerText = `${lat.toFixed(5)}, ${lng.toFixed(5)}${acc ? ` (±${acc}m)` : ''}`;
           if (distTxt) distTxt.innerText = `${dist} Meter`;
           if (badge) {
-            badge.innerText = isValid ? 'Valid' : 'Luar Radius';
+            badge.innerText = isValid ? (appConfig.radiusLocked ? 'Valid • Terkunci' : 'Valid') : 'Luar Radius';
             badge.className = isValid
               ? 'ml-1 px-1.5 py-0.5 rounded text-[10px] bg-emerald-100 text-emerald-700 font-bold'
               : 'ml-1 px-1.5 py-0.5 rounded text-[10px] bg-rose-100 text-rose-700 font-bold';
           }
           if (warnBox) warnBox.classList.toggle('hidden', isValid);
+          updateGpsLockStatusUI();
         },
         () => {
           userCurrentGPS.locked = false;
@@ -2782,6 +2618,14 @@
       const maxR = Number(appConfig.maxRadiusMeters || 150);
       const strictGps = document.getElementById('toggleStrictGps')?.checked || (antiCfg.enabled && antiCfg.blockOutsideRadius);
 
+      // Jika titik koordinat yang sesuai ditemukan saat presensi dan auto-kunci aktif, kunci titik & radius secara otomatis
+      if (!isSusulan && userCurrentGPS.locked && !appConfig.radiusLocked && appConfig.autoLockRadiusOnMatch !== false) {
+        const isDefaultDummyCoord = (Math.abs(Number(targetSchoolGPS.lat) - (-6.7321)) < 0.0001 && Math.abs(Number(targetSchoolGPS.lng) - 108.5521) < 0.0001);
+        if (userCurrentGPS.distance <= maxR || isDefaultDummyCoord) {
+          lockRadiusAtCurrentPosition(true);
+        }
+      }
+
       if (!isSusulan && strictGps) {
         if (!userCurrentGPS.locked) {
           speakNotification('GPS belum aktif');
@@ -2789,7 +2633,7 @@
         }
         if (userCurrentGPS.distance > maxR) {
           speakNotification('Lokasi di luar radius sekolah');
-          return showAlert('Di Luar Radius Sekolah', `Jarak Anda ${userCurrentGPS.distance} meter (Maksimal ${maxR} meter). Presensi ditolak.`);
+          return showAlert('Di Luar Radius Sekolah', `Jarak Anda ${userCurrentGPS.distance} meter (Maksimal ${maxR} meter dari titik terkunci). Presensi ditolak.`);
         }
       }
 
@@ -2814,9 +2658,9 @@
 
       let gpsInfo = isSusulan
         ? `Susulan Manual${options.susulanNote ? ': ' + options.susulanNote : ''}`
-        : (userCurrentGPS.locked ? `${userCurrentGPS.distance <= maxR ? 'Valid' : 'Luar Radius'} (${userCurrentGPS.distance}m)` : 'GPS Tidak Terkunci');
-
-      if (!isSusulan && antiCfg.enabled && antiCfg.flagAnomaly) {
+        : (userCurrentGPS.locked
+            ? `${userCurrentGPS.distance <= maxR ? (appConfig.radiusLocked ? 'Valid • Radius Terkunci' : 'Valid') : 'Luar Radius'} (${userCurrentGPS.distance}m / max ${maxR}m)`
+            : 'GPS Tidak Terkunci');
         const recent = getDeviceScanHistory();
         const otherRecent = recent.find(r => r.id !== targetId && (nowMs - r.ts) < 120000);
         if (otherRecent && getEffectiveRole() === 'public_kiosk') {
@@ -3722,8 +3566,8 @@
       document.getElementById('profLat').value = targetSchoolGPS.lat;
       document.getElementById('profLng').value = targetSchoolGPS.lng;
       document.getElementById('profMaxRadius').value = appConfig.maxRadiusMeters || 150;
-
-      document.getElementById('setMasukStart').value = sesiSettings.masukStart;
+      const autoLockCb = document.getElementById('profAutoLockRadius');
+      if (autoLockCb) autoLockCb.checked = appConfig.autoLockRadiusOnMatch !== false;
       document.getElementById('setMasukEnd').value = sesiSettings.masukEnd;
       document.getElementById('setSiangStart').value = sesiSettings.siangStart;
       document.getElementById('setSiangEnd').value = sesiSettings.siangEnd;
@@ -3812,14 +3656,19 @@
       appConfig.headmaster = document.getElementById('profKepalaSekolah').value.trim();
       appConfig.address = document.getElementById('profAlamat').value.trim();
       appConfig.maxRadiusMeters = Number(document.getElementById('profMaxRadius').value) || 150;
+      appConfig.autoLockRadiusOnMatch = document.getElementById('profAutoLockRadius')?.checked ?? true;
       targetSchoolGPS.lat = parseFloat(document.getElementById('profLat').value) || targetSchoolGPS.lat;
       targetSchoolGPS.lng = parseFloat(document.getElementById('profLng').value) || targetSchoolGPS.lng;
+      appConfig.radiusLocked = true;
       appConfig.updatedAt = Date.now();
       saveAllData();
       updateHeaderSchoolUI();
+      updateGpsLockStatusUI();
       if (appConfig.autoSync && appConfig.gsheetUrl) {
         postToCloud({ action: 'syncSettings', data: { ...appConfig, lat: targetSchoolGPS.lat, lng: targetSchoolGPS.lng } }).catch(() => {});
       }
+      showAlert('Profil & Radius Terkunci', `Titik pusat (${targetSchoolGPS.lat}, ${targetSchoolGPS.lng}) dan radius maksimal ${appConfig.maxRadiusMeters} meter telah dikunci.`);
+    }
       showAlert('Profil Tersimpan', 'Profil sekolah & titik koordinat GPS Geofencing berhasil diperbarui.');
     }
 
